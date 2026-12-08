@@ -1,60 +1,16 @@
-# Dependencies
 node_modules
-.pnp
-.pnp.js
-.pnpm-store
-
-# Build outputs
-dist
-build
-.output
-*.tsbuildinfo
-
-# Generated files
-**/routeTree.gen.ts
-
-# Environment variables
-.env
-.env*.local
-
-# IDEs and editors
-.vscode/*
-!.vscode/settings.json
-!.vscode/tasks.json
-!.vscode/launch.json
-!.vscode/extensions.json
-.idea
-*.swp
-*.swo
-*~
 .DS_Store
-
-# Logs
-logs
-*.log
-npm-debug.log*
-yarn-debug.log*
-yarn-error.log*
-lerna-debug.log*
-.pnpm-debug.log*
-
-# Turbo
-.turbo
-.nx
-
-# Frameworks & Cloudflare
-.alchemy
-.vercel
-.vinxi
+dist
+dist-ssr
+*.local
+.env
+.nitro
 .tanstack
 .wrangler
-
-# Testing
-coverage
-.nyc_output
-
-# Misc
-*.tgz
-.cache
-tmp
-temp
+.output
+.vinxi
+__unconfig*
+todos.json
+mcp-todos.json
+.void-wrangler.jsonc
+.void

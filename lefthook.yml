@@ -1,8 +1,0 @@
-# Lefthook configuration
-# https://github.com/evilmartians/lefthook
-
-pre-commit:
-  jobs:
-    - name: check
-      run: pnpm vp staged
-      stage_fixed: true

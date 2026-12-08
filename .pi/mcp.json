@@ -1,0 +1,10 @@
+{
+  "$schema": "https://pi.dev/schemas/mcp.schema.json",
+  "mcpServers": {
+    "flarekit": {
+      "url": "http://localhost:5959/mcp",
+      "exposure": "direct",
+      "description": "Todo tools exposed by this project's dev server at POST /mcp (MCP demo add-on)"
+    }
+  }
+}

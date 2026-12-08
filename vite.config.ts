@@ -1,53 +1,36 @@
+import tailwindcss from '@tailwindcss/vite'
+import { devtools } from '@tanstack/devtools-vite'
+import { tanstackStart } from '@tanstack/react-start/plugin/vite'
+import viteReact from '@vitejs/plugin-react'
 import { defineConfig } from 'vite-plus'
+import { voidPlugin } from 'void'
 
-export default defineConfig({
+const config = defineConfig({
+  resolve: { tsconfigPaths: true },
+  plugins: [voidPlugin(), devtools(), tailwindcss(), tanstackStart(), viteReact()],
+  server: {
+    host: true,
+    port: 5959,
+    strictPort: true,
+  },
   lint: {
-    ignorePatterns: [
-      'node_modules/**',
-      '**/node_modules/**',
-      'apps/web/dist/**',
-      'apps/web/.vinxi/**',
-      'apps/web/.tanstack/**',
-      'apps/web/src/routeTree.gen.ts',
-      'apps/fumadocs/src/routeTree.gen.ts',
-      'apps/server/dist/**',
-      'packages/db/dist/**',
-      '.alchemy/**',
-      '.wrangler/**',
-      '.agents/**',
-      '**/.wrangler/**',
-    ],
-    options: {
-      typeAware: false,
-      typeCheck: false,
-    },
+    plugins: ['react', 'typescript'],
+    categories: { correctness: 'error' },
+    ignorePatterns: ['src/routeTree.gen.ts'],
   },
   fmt: {
-    ignorePatterns: [
-      'node_modules/**',
-      '**/node_modules/**',
-      'apps/web/dist/**',
-      'apps/web/.vinxi/**',
-      'apps/web/.tanstack/**',
-      'apps/web/src/routeTree.gen.ts',
-      'apps/fumadocs/src/routeTree.gen.ts',
-      'apps/server/dist/**',
-      'packages/db/dist/**',
-      '.agents/**',
-      '.alchemy/**',
-      '.wrangler/**',
-      '**/.wrangler/**',
-    ],
-    jsxSingleQuote: true,
-    singleQuote: true,
     semi: false,
+    singleQuote: true,
+    jsxSingleQuote: true,
+    sortImports: true,
     sortPackageJson: {
       sortScripts: true,
     },
-    sortImports: true,
-    sortTailwindcss: true,
-  },
-  staged: {
-    '*.{js,ts,jsx,tsx,vue,svelte,json,jsonc,css,md}': 'vp check --fix',
+    sortTailwindcss: {
+      functions: ['clsx', 'cn', 'cva', 'tw'],
+    },
+    ignorePatterns: ['src/routeTree.gen.ts'],
   },
 })
+
+export default config
