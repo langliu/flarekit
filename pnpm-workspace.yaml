@@ -16,4 +16,4 @@ skills:
     - .agents/skills
 overrides:
   # Match the version from `vp toolchain vite-plus-core`
-  vite@*: npm:@voidzero-dev/vite-plus-core@8.4.0
+  vite@*: npm:@voidzero-dev/vite-plus-core@8.4.2000

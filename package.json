@@ -15,29 +15,37 @@
     "preview": "vp preview"
   },
   "dependencies": {
+    "@fontsource-variable/geist": "^5.3.1",
     "@modelcontextprotocol/sdk": "^1.32.2",
     "@tailwindcss/vite": "^4.3.5",
     "@tanstack/react-devtools": "0.10.15",
     "@tanstack/react-router": "1.171.0",
     "@tanstack/react-router-devtools": "1.167.5",
     "@tanstack/react-start": "1.170.1",
-    "better-auth": "^1.7.29",
+    "@ui-sdk/core": "0.1.0-beta.25",
+    "@ui-sdk/react": "0.1.0-beta.25",
+    "better-auth": "^1.7.30",
+    "class-variance-authority": "^0.7.1",
+    "cn": "^0.5.2",
+    "lucide-react": "^1.92.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
+    "shadcn": "^4.24.1",
     "tailwindcss": "^4.3.5",
+    "tw-animate-css": "^1.5.0",
     "zod": "^4.6.7"
   },
   "devDependencies": {
     "@tailwindcss/typography": "^0.5.20",
     "@tanstack/devtools-vite": "0.8.7",
-    "@types/node": "^26.6.11",
-    "@types/react": "^19.3.3",
+    "@types/node": "^26.6.12",
+    "@types/react": "^19.3.4",
     "@types/react-dom": "^19.3.0",
     "@vitejs/plugin-react": "^6.3.1",
     "typescript": "^7.0.2",
-    "vite": "^8.4.1",
-    "vite-plus": "^1.9.0",
-    "void": "^1.13.1"
+    "vite": "^8.4.3",
+    "vite-plus": "^1.10.0",
+    "void": "^1.15.1"
   },
-  "packageManager": "pnpm@12.26.0"
+  "packageManager": "pnpm@12.29.0"
 }

@@ -6,6 +6,6 @@
     // pin oxfmt (vite.config.ts fmt options) so vtsls cannot format with its own style
     "JavaScript": { "formatter": { "language_server": { "name": "oxfmt" } } },
     "TypeScript": { "formatter": { "language_server": { "name": "oxfmt" } } },
-    "TSX": { "formatter": { "language_server": { "name": "oxfmt" } } },
-  },
+    "TSX": { "formatter": { "language_server": { "name": "oxfmt" } } }
+  }
 }
