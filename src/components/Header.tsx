@@ -26,6 +26,10 @@ export default function Header({ session }: { session: Session | null }) {
           </Link>
         </h2>
 
+        <Link to='/products' className='nav-link' activeProps={{ className: 'nav-link is-active' }}>
+          Shop
+        </Link>
+
         <div className='ml-auto flex items-center gap-x-4 gap-y-1 text-sm font-semibold'>
           {session ? (
             <>

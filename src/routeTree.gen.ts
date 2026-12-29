@@ -16,6 +16,8 @@ import { Route as LoginRouteImport } from './routes/login'
 import { Route as ShopIndexRouteImport } from './routes/_shop/index'
 import { Route as AccountIndexRouteImport } from './routes/account/index'
 import { Route as AdminIndexRouteImport } from './routes/admin/index'
+import { Route as ShopProductsIndexRouteImport } from './routes/_shop/products/index'
+import { Route as ShopProductsSlugRouteImport } from './routes/_shop/products/$slug'
 import { Route as ApiAuthSplatRouteImport } from './routes/api/auth/$'
 
 const ShopRoute = ShopRouteImport.update({
@@ -52,6 +54,16 @@ const AdminIndexRoute = AdminIndexRouteImport.update({
   path: '/',
   getParentRoute: () => AdminRoute,
 } as any)
+const ShopProductsIndexRoute = ShopProductsIndexRouteImport.update({
+  id: '/products/',
+  path: '/products/',
+  getParentRoute: () => ShopRoute,
+} as any)
+const ShopProductsSlugRoute = ShopProductsSlugRouteImport.update({
+  id: '/products/$slug',
+  path: '/products/$slug',
+  getParentRoute: () => ShopRoute,
+} as any)
 const ApiAuthSplatRoute = ApiAuthSplatRouteImport.update({
   id: '/api/auth/$',
   path: '/api/auth/$',
@@ -65,14 +77,18 @@ export interface FileRoutesByFullPath {
   '/login': typeof LoginRoute
   '/account/': typeof AccountIndexRoute
   '/admin/': typeof AdminIndexRoute
+  '/products/$slug': typeof ShopProductsSlugRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
+  '/products/': typeof ShopProductsIndexRoute
 }
 export interface FileRoutesByTo {
   '/login': typeof LoginRoute
   '/': typeof ShopIndexRoute
   '/account': typeof AccountIndexRoute
   '/admin': typeof AdminIndexRoute
+  '/products/$slug': typeof ShopProductsSlugRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
+  '/products': typeof ShopProductsIndexRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -83,7 +99,9 @@ export interface FileRoutesById {
   '/_shop/': typeof ShopIndexRoute
   '/account/': typeof AccountIndexRoute
   '/admin/': typeof AdminIndexRoute
+  '/_shop/products/$slug': typeof ShopProductsSlugRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
+  '/_shop/products/': typeof ShopProductsIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -94,9 +112,18 @@ export interface FileRouteTypes {
     | '/login'
     | '/account/'
     | '/admin/'
+    | '/products/$slug'
     | '/api/auth/$'
+    | '/products/'
   fileRoutesByTo: FileRoutesByTo
-  to: '/login' | '/' | '/account' | '/admin' | '/api/auth/$'
+  to:
+    | '/login'
+    | '/'
+    | '/account'
+    | '/admin'
+    | '/products/$slug'
+    | '/api/auth/$'
+    | '/products'
   id:
     | '__root__'
     | '/_shop'
@@ -106,7 +133,9 @@ export interface FileRouteTypes {
     | '/_shop/'
     | '/account/'
     | '/admin/'
+    | '/_shop/products/$slug'
     | '/api/auth/$'
+    | '/_shop/products/'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -168,6 +197,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AdminIndexRouteImport
       parentRoute: typeof AdminRoute
     }
+    '/_shop/products/': {
+      id: '/_shop/products/'
+      path: '/products'
+      fullPath: '/products/'
+      preLoaderRoute: typeof ShopProductsIndexRouteImport
+      parentRoute: typeof ShopRoute
+    }
+    '/_shop/products/$slug': {
+      id: '/_shop/products/$slug'
+      path: '/products/$slug'
+      fullPath: '/products/$slug'
+      preLoaderRoute: typeof ShopProductsSlugRouteImport
+      parentRoute: typeof ShopRoute
+    }
     '/api/auth/$': {
       id: '/api/auth/$'
       path: '/api/auth/$'
@@ -180,10 +223,14 @@ declare module '@tanstack/react-router' {
 
 interface ShopRouteChildren {
   ShopIndexRoute: typeof ShopIndexRoute
+  ShopProductsSlugRoute: typeof ShopProductsSlugRoute
+  ShopProductsIndexRoute: typeof ShopProductsIndexRoute
 }
 
 const ShopRouteChildren: ShopRouteChildren = {
   ShopIndexRoute: ShopIndexRoute,
+  ShopProductsSlugRoute: ShopProductsSlugRoute,
+  ShopProductsIndexRoute: ShopProductsIndexRoute,
 }
 
 const ShopRouteWithChildren = ShopRoute._addFileChildren(ShopRouteChildren)

@@ -54,3 +54,56 @@ export const verification = sqliteTable('verification', {
   createdAt: text('created_at').notNull(),
   updatedAt: text('updated_at').notNull(),
 })
+
+// Catalog. Prices are integer USD cents (display currency conversion comes later).
+// Copy lives in en/zh columns because the shop only ships those two locales.
+
+export const category = sqliteTable('category', {
+  id: text('id').primaryKey(),
+  slug: text('slug').notNull().unique(),
+  nameEn: text('name_en').notNull(),
+  nameZh: text('name_zh').notNull(),
+  position: integer('position').notNull().default(0),
+})
+
+export const product = sqliteTable('product', {
+  id: text('id').primaryKey(),
+  slug: text('slug').notNull().unique(),
+  categoryId: text('category_id')
+    .notNull()
+    .references(() => category.id),
+  status: text('status', { enum: ['draft', 'active'] })
+    .notNull()
+    .default('draft'),
+  featured: integer('featured', { mode: 'boolean' }).notNull().default(false),
+  priceCents: integer('price_cents').notNull(),
+  compareAtCents: integer('compare_at_cents'),
+  nameEn: text('name_en').notNull(),
+  nameZh: text('name_zh').notNull(),
+  descriptionEn: text('description_en').notNull(),
+  descriptionZh: text('description_zh').notNull(),
+  createdAt: text('created_at').notNull(),
+  updatedAt: text('updated_at').notNull(),
+})
+
+export const productImage = sqliteTable('product_image', {
+  id: text('id').primaryKey(),
+  productId: text('product_id')
+    .notNull()
+    .references(() => product.id, { onDelete: 'cascade' }),
+  url: text('url').notNull(),
+  alt: text('alt').notNull().default(''),
+  position: integer('position').notNull().default(0),
+})
+
+export const productVariant = sqliteTable('product_variant', {
+  id: text('id').primaryKey(),
+  productId: text('product_id')
+    .notNull()
+    .references(() => product.id, { onDelete: 'cascade' }),
+  name: text('name').notNull(),
+  sku: text('sku').notNull().unique(),
+  priceCents: integer('price_cents'),
+  stock: integer('stock').notNull().default(0),
+  position: integer('position').notNull().default(0),
+})
