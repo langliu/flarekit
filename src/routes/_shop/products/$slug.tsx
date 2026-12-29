@@ -26,9 +26,23 @@ export const Route = createFileRoute('/_shop/products/$slug')({
     const reviews = await fetchProductReviews({ data: { productId: product.id } })
     return { product, reviews }
   },
-  head: ({ loaderData }) => ({
-    meta: [{ title: `${loaderData?.product.nameEn ?? 'Product'} · ${SITE_NAME}` }],
-  }),
+  head: ({ loaderData }) => {
+    const title = `${loaderData?.product.nameEn ?? 'Product'} · ${SITE_NAME}`
+    const description = loaderData?.product.descriptionEn.slice(0, 160)
+    return {
+      meta: [
+        { title },
+        ...(description
+          ? [
+              { name: 'description', content: description },
+              { property: 'og:title', content: title },
+              { property: 'og:description', content: description },
+              { property: 'og:type', content: 'product' },
+            ]
+          : []),
+      ],
+    }
+  },
   component: ProductDetail,
 })
 

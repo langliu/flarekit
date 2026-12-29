@@ -25,6 +25,13 @@ export const Route = createRootRoute({
       {
         title: SITE_NAME,
       },
+      {
+        name: 'description',
+        content:
+          'Flarekit — a multi-currency online store with English and Chinese support, secure PayPal checkout, and a merchant admin.',
+      },
+      { property: 'og:site_name', content: SITE_NAME },
+      { property: 'og:type', content: 'website' },
     ],
     links: [
       {

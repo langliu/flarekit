@@ -10,9 +10,22 @@ export const Route = createFileRoute('/_shop/pages/$slug')({
     if (!page) throw notFound()
     return page
   },
-  head: ({ loaderData }) => ({
-    meta: [{ title: `${loaderData?.titleEn ?? 'Page'} · ${SITE_NAME}` }],
-  }),
+  head: ({ loaderData }) => {
+    const title = `${loaderData?.titleEn ?? 'Page'} · ${SITE_NAME}`
+    const description = loaderData?.bodyEn.slice(0, 160)
+    return {
+      meta: [
+        { title },
+        ...(description
+          ? [
+              { name: 'description', content: description },
+              { property: 'og:title', content: title },
+              { property: 'og:description', content: description },
+            ]
+          : []),
+      ],
+    }
+  },
   component: PublicPage,
 })
 

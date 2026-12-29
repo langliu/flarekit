@@ -38,6 +38,17 @@ export function getAuth(request: Request) {
       },
     },
     advanced: { ipAddress: { ipAddressHeaders: ['cf-connecting-ip'] } },
+    // shortcut: default in-memory storage is per-worker, so limits are best-effort until a shared store is wired
+    rateLimit: {
+      enabled: true,
+      window: 60,
+      max: 100,
+      customRules: {
+        '/sign-in/email': { window: 60, max: 10 },
+        '/sign-up/email': { window: 60, max: 5 },
+        '/request-password-reset': { window: 60, max: 5 },
+      },
+    },
     plugins: [admin(), tanstackStartCookies()],
   })
 }
