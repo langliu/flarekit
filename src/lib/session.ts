@@ -4,7 +4,7 @@ import { getRequest } from '@tanstack/react-start/server'
 import { getAuth, isAdmin } from './auth'
 
 export type Session = {
-  user: { id: string; name: string; email: string }
+  user: { id: string; name: string; email: string; image: string | null }
   isAdmin: boolean
 }
 
@@ -20,7 +20,7 @@ export const withSession = createMiddleware({ type: 'function' }).server(async (
     context: {
       session: user
         ? {
-            user: { id: user.id, name: user.name, email: user.email },
+            user: { id: user.id, name: user.name, email: user.email, image: user.image ?? null },
             isAdmin: isAdmin(user.role),
           }
         : null,

@@ -3,6 +3,7 @@ import { useState } from 'react'
 
 import { Button } from '../../components/ui/button'
 import { Input } from '../../components/ui/input'
+import { deleteAccount } from '../../lib/account'
 import { authClient } from '../../lib/auth-client'
 import { fetchMyOrders } from '../../lib/checkout'
 import { formatMoney } from '../../lib/format'
@@ -35,7 +36,18 @@ function AccountHome() {
         </p>
       )}
 
+      {session.user.image && (
+        <img
+          src={session.user.image}
+          alt={session.user.name}
+          className='mt-4 h-20 w-20 rounded-full border border-[var(--line)] object-cover'
+        />
+      )}
+
       <ProfileNameForm initialName={session.user.name} />
+      <AvatarForm initialImage={session.user.image} />
+      <ChangePasswordForm />
+      <VerifyEmailSection email={session.user.email} />
 
       <p className='mt-4'>
         <Link to='/account/addresses' className='underline'>
@@ -113,6 +125,8 @@ function AccountHome() {
           ))}
         </ul>
       )}
+
+      <DeleteAccountForm />
     </>
   )
 }
@@ -153,6 +167,168 @@ function ProfileNameForm({ initialName }: { initialName: string }) {
         {saving ? t('account.saving') : t('account.save')}
       </Button>
       {message && <span className='text-sm text-[var(--sea-ink-soft)]'>{message}</span>}
+    </form>
+  )
+}
+
+function AvatarForm({ initialImage }: { initialImage: string | null }) {
+  const router = useRouter()
+  const t = useT()
+  const [image, setImage] = useState(initialImage ?? '')
+  const [saving, setSaving] = useState(false)
+  const [message, setMessage] = useState<string | null>(null)
+
+  async function saveAvatar(event: React.FormEvent) {
+    event.preventDefault()
+    setSaving(true)
+    setMessage(null)
+    const { error } = await authClient.updateUser({ image: image.trim() || null })
+    setSaving(false)
+    if (error) {
+      setMessage(error.message ?? t('account.avatarFailed'))
+      return
+    }
+    setMessage(t('account.saved'))
+    await router.invalidate()
+  }
+
+  return (
+    <form onSubmit={saveAvatar} className='mt-4 flex flex-wrap items-center gap-3'>
+      <label className='flex items-center gap-2 text-sm'>
+        {t('account.avatar')}
+        <Input
+          type='url'
+          value={image}
+          placeholder='https://…'
+          onChange={(event) => setImage(event.target.value)}
+          className='w-64'
+        />
+      </label>
+      <Button type='submit' disabled={saving}>
+        {saving ? t('account.saving') : t('account.avatarSave')}
+      </Button>
+      {message && <span className='text-sm text-[var(--sea-ink-soft)]'>{message}</span>}
+    </form>
+  )
+}
+
+function ChangePasswordForm() {
+  const t = useT()
+  const [saving, setSaving] = useState(false)
+  const [message, setMessage] = useState<string | null>(null)
+
+  async function savePassword(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    const form = new FormData(event.currentTarget)
+    setSaving(true)
+    setMessage(null)
+    const { error } = await authClient.changePassword({
+      currentPassword: String(form.get('currentPassword')),
+      newPassword: String(form.get('newPassword')),
+      revokeOtherSessions: true,
+    })
+    setSaving(false)
+    if (error) {
+      setMessage(error.message ?? t('account.passwordFailed'))
+      return
+    }
+    event.currentTarget.reset()
+    setMessage(t('account.passwordChanged'))
+  }
+
+  return (
+    <form onSubmit={savePassword} className='mt-10 grid max-w-sm gap-3'>
+      <h2 className='m-0 text-xl font-bold tracking-tight'>{t('account.passwordTitle')}</h2>
+      <Input
+        name='currentPassword'
+        type='password'
+        autoComplete='current-password'
+        placeholder={t('account.currentPassword')}
+        required
+      />
+      <Input
+        name='newPassword'
+        type='password'
+        autoComplete='new-password'
+        minLength={8}
+        placeholder={t('account.newPassword')}
+        required
+      />
+      <div className='flex items-center gap-3'>
+        <Button type='submit' disabled={saving}>
+          {saving ? t('account.saving') : t('account.passwordSave')}
+        </Button>
+        {message && <span className='text-sm text-[var(--sea-ink-soft)]'>{message}</span>}
+      </div>
+    </form>
+  )
+}
+
+function VerifyEmailSection({ email }: { email: string }) {
+  const t = useT()
+  const [pending, setPending] = useState(false)
+  const [message, setMessage] = useState<string | null>(null)
+
+  async function resend() {
+    setPending(true)
+    setMessage(null)
+    const { error } = await authClient.sendVerificationEmail({
+      email,
+      callbackURL: '/account',
+    })
+    setPending(false)
+    setMessage(error ? (error.message ?? t('account.verifyFailed')) : t('account.verifySent'))
+  }
+
+  return (
+    <div className='mt-10 flex flex-wrap items-center gap-3'>
+      <h2 className='m-0 text-xl font-bold tracking-tight'>{t('account.verifyTitle')}</h2>
+      <Button type='button' variant='outline' disabled={pending} onClick={resend}>
+        {t('account.verifyResend')}
+      </Button>
+      {message && <span className='text-sm text-[var(--sea-ink-soft)]'>{message}</span>}
+    </div>
+  )
+}
+
+function DeleteAccountForm() {
+  const t = useT()
+  const router = useRouter()
+  const [pending, setPending] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+
+  async function onDelete(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    const form = new FormData(event.currentTarget)
+    if (!window.confirm(t('account.deleteHint'))) return
+    setPending(true)
+    setError(null)
+    try {
+      await deleteAccount({ data: { password: String(form.get('password')) } })
+      await authClient.signOut()
+      await router.navigate({ to: '/' })
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : t('account.deleteFailed'))
+    } finally {
+      setPending(false)
+    }
+  }
+
+  return (
+    <form onSubmit={onDelete} className='mt-12 grid max-w-sm gap-3'>
+      <h2 className='m-0 text-xl font-bold tracking-tight'>{t('account.deleteTitle')}</h2>
+      <p className='m-0 text-sm text-[var(--sea-ink-soft)]'>{t('account.deleteHint')}</p>
+      <Input
+        name='password'
+        type='password'
+        autoComplete='current-password'
+        placeholder={t('account.deletePassword')}
+        required
+      />
+      <Button type='submit' variant='destructive' disabled={pending}>
+        {pending ? t('account.saving') : t('account.deleteSubmit')}
+      </Button>
+      {error && <p className='text-destructive m-0 text-sm'>{error}</p>}
     </form>
   )
 }

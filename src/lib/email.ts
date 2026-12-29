@@ -18,6 +18,39 @@ type OrderEmailInput = {
 const formatMoney = (cents: number, currency: string) =>
   new Intl.NumberFormat('en-US', { style: 'currency', currency }).format(cents / 100)
 
+type AuthEmailInput = { to: string; subject: string; text: string }
+
+// Auth emails (verification, password reset). Without a Resend key the link is
+// logged to the dev console instead of sent.
+export async function sendAuthEmail(input: AuthEmailInput) {
+  const apiKey = env.RESEND_API_KEY
+  const from = env.EMAIL_FROM
+  if (!apiKey || !from) {
+    console.log(`[email] ${input.subject} -> ${input.to}\n${input.text}`)
+    return
+  }
+  try {
+    const response = await fetch('https://api.resend.com/emails', {
+      method: 'POST',
+      headers: {
+        Authorization: `Bearer ${apiKey}`,
+        'content-type': 'application/json',
+      },
+      body: JSON.stringify({
+        from,
+        to: [input.to],
+        subject: input.subject,
+        text: input.text,
+      }),
+    })
+    if (!response.ok) {
+      console.error('Auth email failed', response.status, await response.text())
+    }
+  } catch (cause) {
+    console.error('Auth email failed', cause)
+  }
+}
+
 export async function sendOrderConfirmationEmail(input: OrderEmailInput) {
   const apiKey = env.RESEND_API_KEY
   const from = env.EMAIL_FROM

@@ -1,5 +1,5 @@
 import { useNavigate } from '@tanstack/react-router'
-import { createFileRoute, redirect } from '@tanstack/react-router'
+import { Link, createFileRoute, redirect } from '@tanstack/react-router'
 import { useState } from 'react'
 
 import { Button } from '../components/ui/button'
@@ -95,6 +95,11 @@ function Login() {
                 minLength={8}
                 required
               />
+              {isSignIn && (
+                <Link to='/forgot-password' className='text-sm underline'>
+                  {t('login.forgot')}
+                </Link>
+              )}
             </div>
             {error && (
               <p role='alert' className='text-destructive m-0 text-sm'>
