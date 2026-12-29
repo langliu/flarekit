@@ -1,4 +1,4 @@
-import { Outlet, createFileRoute, notFound, redirect } from '@tanstack/react-router'
+import { Link, Outlet, createFileRoute, notFound, redirect } from '@tanstack/react-router'
 
 import Header from '../components/Header'
 import { fetchSession } from '../lib/session'
@@ -23,6 +23,23 @@ function AdminLayout() {
     <>
       <Header session={session} />
       <main className='px-4 py-10 sm:px-8'>
+        <nav className='mb-6 flex gap-4 text-sm'>
+          <Link
+            to='/admin'
+            activeOptions={{ exact: true }}
+            activeProps={{ className: 'underline' }}
+            className='no-underline'
+          >
+            Customers
+          </Link>
+          <Link
+            to='/admin/products'
+            activeProps={{ className: 'underline' }}
+            className='no-underline'
+          >
+            Products
+          </Link>
+        </nav>
         <Outlet />
       </main>
     </>
