@@ -1,27 +1,50 @@
-import { Link, createFileRoute, notFound } from '@tanstack/react-router'
+import { Link, createFileRoute, notFound, useRouter } from '@tanstack/react-router'
 import { useState } from 'react'
 
+import ProductCard from '../../../components/ProductCard'
 import { Button } from '../../../components/ui/button'
 import { Input } from '../../../components/ui/input'
+import { Label } from '../../../components/ui/label'
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '../../../components/ui/select'
+import { Textarea } from '../../../components/ui/textarea'
 import { useCart } from '../../../lib/cart-store'
 import { fetchProduct } from '../../../lib/catalog'
 import { useLocalized, usePrice, useT } from '../../../lib/prefs-context'
+import { fetchProductReviews, submitReview } from '../../../lib/reviews'
 import { SITE_NAME } from '../../../lib/site'
 
 export const Route = createFileRoute('/_shop/products/$slug')({
   loader: async ({ params }) => {
     const product = await fetchProduct({ data: { slug: params.slug } })
     if (!product) throw notFound()
-    return product
+    const reviews = await fetchProductReviews({ data: { productId: product.id } })
+    return { product, reviews }
   },
   head: ({ loaderData }) => ({
-    meta: [{ title: `${loaderData?.nameEn ?? 'Product'} · ${SITE_NAME}` }],
+    meta: [{ title: `${loaderData?.product.nameEn ?? 'Product'} · ${SITE_NAME}` }],
   }),
   component: ProductDetail,
 })
 
+function Stars({ rating }: { rating: number }) {
+  return (
+    <span aria-hidden='true' className='text-[var(--star, #e0a800)]'>
+      {'★'.repeat(rating)}
+      {'☆'.repeat(Math.max(0, 5 - rating))}
+    </span>
+  )
+}
+
 function ProductDetail() {
-  const product = Route.useLoaderData()
+  const { product, reviews } = Route.useLoaderData()
+  const { session } = Route.useRouteContext()
+  const router = useRouter()
   const [imageIndex, setImageIndex] = useState(0)
   const [variantId, setVariantId] = useState(
     () =>
@@ -29,6 +52,11 @@ function ProductDetail() {
   )
   const [quantity, setQuantity] = useState(1)
   const [added, setAdded] = useState(false)
+  const [rating, setRating] = useState('5')
+  const [reviewBody, setReviewBody] = useState('')
+  const [reviewPending, setReviewPending] = useState(false)
+  const [reviewSubmitting, setReviewSubmitting] = useState(false)
+  const [reviewError, setReviewError] = useState<string | null>(null)
   const { addItem } = useCart()
   const t = useT()
   const localized = useLocalized()
@@ -42,6 +70,24 @@ function ProductDetail() {
     if (!canAdd || !selectedVariant) return
     addItem(selectedVariant.id, quantity)
     setAdded(true)
+  }
+
+  async function onReviewSubmit(event: React.FormEvent) {
+    event.preventDefault()
+    setReviewError(null)
+    setReviewSubmitting(true)
+    try {
+      await submitReview({
+        data: { productId: product.id, rating: Number(rating), body: reviewBody },
+      })
+      setReviewPending(true)
+      setReviewBody('')
+      await router.invalidate()
+    } catch (cause) {
+      setReviewError(cause instanceof Error ? cause.message : t('product.reviewFailed'))
+    } finally {
+      setReviewSubmitting(false)
+    }
   }
 
   return (
@@ -187,6 +233,109 @@ function ProductDetail() {
           </p>
         </div>
       </div>
+
+      <div className='mt-12 grid gap-10 md:grid-cols-2'>
+        <div>
+          <h2 className='m-0 text-2xl font-bold tracking-tight text-[var(--sea-ink)]'>
+            {t('product.reviews')}
+          </h2>
+          {reviews.length === 0 ? (
+            <p className='mt-4 text-sm text-[var(--sea-ink-soft)]'>{t('product.noReviews')}</p>
+          ) : (
+            <ul className='mt-4 grid list-none gap-5 p-0'>
+              {reviews.map((item) => (
+                <li key={item.id} className='border-b border-[var(--line)] pb-4'>
+                  <div className='flex items-center justify-between gap-3 text-sm'>
+                    <span className='font-semibold text-[var(--sea-ink)]'>{item.authorName}</span>
+                    <span className='text-[var(--sea-ink-soft)]'>
+                      {new Date(item.createdAt).toLocaleDateString()}
+                    </span>
+                  </div>
+                  <div
+                    className='mt-1 text-sm'
+                    aria-label={t('product.stars', { rating: item.rating })}
+                  >
+                    <Stars rating={item.rating} />
+                  </div>
+                  <p className='m-0 mt-2 text-sm whitespace-pre-line text-[var(--sea-ink-soft)]'>
+                    {item.body}
+                  </p>
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
+
+        <div>
+          <h2 className='m-0 text-2xl font-bold tracking-tight text-[var(--sea-ink)]'>
+            {t('product.writeReview')}
+          </h2>
+          {session ? (
+            <form onSubmit={onReviewSubmit} className='mt-4 grid gap-4'>
+              <div className='grid gap-2'>
+                <Label htmlFor='review-rating'>{t('product.rating')}</Label>
+                <Select value={rating} onValueChange={(value) => setRating(value ?? '5')}>
+                  <SelectTrigger id='review-rating' className='w-40'>
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {['5', '4', '3', '2', '1'].map((value) => (
+                      <SelectItem key={value} value={value}>
+                        <Stars rating={Number(value)} />
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+              <div className='grid gap-2'>
+                <Label htmlFor='review-body'>{t('product.reviewBody')}</Label>
+                <Textarea
+                  id='review-body'
+                  value={reviewBody}
+                  minLength={3}
+                  maxLength={1000}
+                  required
+                  onChange={(event) => setReviewBody(event.target.value)}
+                  rows={4}
+                />
+              </div>
+              {reviewError && <p className='text-destructive m-0 text-sm'>{reviewError}</p>}
+              {reviewPending && (
+                <p className='m-0 text-sm text-[var(--sea-ink-soft)]'>
+                  {t('product.reviewPending')}
+                </p>
+              )}
+              <Button type='submit' disabled={reviewSubmitting}>
+                {reviewSubmitting ? t('product.submitting') : t('product.submitReview')}
+              </Button>
+            </form>
+          ) : (
+            <p className='mt-4 text-sm text-[var(--sea-ink-soft)]'>
+              <Link
+                to='/login'
+                search={{ redirect: `/products/${product.slug}` }}
+                className='underline'
+              >
+                {t('checkout.signIn')}
+              </Link>{' '}
+              {t('product.reviewSignIn')}
+            </p>
+          )}
+        </div>
+      </div>
+
+      {product.related.length > 0 && (
+        <div className='mt-12'>
+          <h2 className='m-0 text-2xl font-bold tracking-tight text-[var(--sea-ink)]'>
+            {t('product.relatedTitle')}
+          </h2>
+          <div className='mt-6 grid grid-cols-2 gap-x-5 gap-y-8 md:grid-cols-4'>
+            {product.related.map((item) => (
+              <ProductCard key={item.id} product={item} />
+            ))}
+          </div>
+        </div>
+      )}
     </section>
   )
 }

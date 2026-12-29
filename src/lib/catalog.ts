@@ -1,8 +1,10 @@
 import { category, product, productImage, productVariant } from '@schema'
 import { createServerFn } from '@tanstack/react-start'
-import { and, asc, count, eq, inArray } from 'void/db'
+import { and, asc, count, desc, eq, inArray, like, or } from 'void/db'
 import { db } from 'void/db'
 import { z } from 'zod'
+
+import { CATALOG_PAGE_SIZE, PRODUCT_SORTS, type ProductSort } from './catalog-shared'
 
 export type CategoryData = {
   id: string
@@ -40,13 +42,51 @@ async function selectCategories(): Promise<CategoryData[]> {
     .orderBy(asc(category.position), asc(category.id))
 }
 
-async function selectProducts(options: {
+type ProductQuery = {
   categorySlug?: string
   featured?: boolean
-}): Promise<ProductCardData[]> {
+  search?: string
+  sort?: ProductSort
+  page?: number
+  pageSize?: number
+}
+
+async function selectProducts(options: ProductQuery): Promise<{
+  items: ProductCardData[]
+  total: number
+}> {
   const filters = [eq(product.status, 'active')]
   if (options.categorySlug) filters.push(eq(category.slug, options.categorySlug))
   if (options.featured) filters.push(eq(product.featured, true))
+  const term = options.search?.trim().replace(/[%_]/g, '')
+  if (term) {
+    const pattern = `%${term}%`
+    filters.push(
+      or(
+        like(product.nameEn, pattern),
+        like(product.nameZh, pattern),
+        like(product.descriptionEn, pattern),
+      )!,
+    )
+  }
+  const where = and(...filters)
+  const sort = options.sort ?? 'newest'
+  const pageSize = options.pageSize ?? CATALOG_PAGE_SIZE
+  const page = Math.max(1, Math.trunc(options.page ?? 1))
+  const orderBy =
+    sort === 'price-asc'
+      ? [asc(product.priceCents), asc(product.id)]
+      : sort === 'price-desc'
+        ? [desc(product.priceCents), desc(product.id)]
+        : sort === 'name'
+          ? [asc(product.nameEn), asc(product.id)]
+          : [desc(product.createdAt), desc(product.id)]
+
+  const [{ total }] = await db
+    .select({ total: count(product.id) })
+    .from(product)
+    .innerJoin(category, eq(product.categoryId, category.id))
+    .where(where)
 
   const rows = await db
     .select({
@@ -61,13 +101,14 @@ async function selectProducts(options: {
     })
     .from(product)
     .innerJoin(category, eq(product.categoryId, category.id))
-    .where(and(...filters))
-    .orderBy(asc(category.position), asc(product.createdAt), asc(product.id))
+    .where(where)
+    .orderBy(...orderBy)
+    .limit(pageSize)
+    .offset((page - 1) * pageSize)
 
-  if (rows.length === 0) return []
+  if (rows.length === 0) return { items: [], total }
 
   const ids = rows.map((row) => row.id)
-  // shortcut: all ids in one IN clause and no pagination; add limit/offset when the catalog outgrows D1's bind limit
   const images = await db
     .select({ productId: productImage.productId, url: productImage.url, alt: productImage.alt })
     .from(productImage)
@@ -81,11 +122,14 @@ async function selectProducts(options: {
     }
   }
 
-  return rows.map((row) => ({
-    ...row,
-    imageUrl: firstImage.get(row.id)?.url ?? null,
-    imageAlt: firstImage.get(row.id)?.alt ?? row.nameEn,
-  }))
+  return {
+    total,
+    items: rows.map((row) => ({
+      ...row,
+      imageUrl: firstImage.get(row.id)?.url ?? null,
+      imageAlt: firstImage.get(row.id)?.alt ?? row.nameEn,
+    })),
+  }
 }
 
 export const fetchHome = createServerFn({ method: 'GET' }).handler(async () => {
@@ -93,17 +137,37 @@ export const fetchHome = createServerFn({ method: 'GET' }).handler(async () => {
     selectCategories(),
     selectProducts({ featured: true }),
   ])
-  return { categories, featured }
+  return { categories, featured: featured.items }
 })
 
 export const fetchProducts = createServerFn({ method: 'GET' })
-  .validator(z.object({ categorySlug: z.string().optional() }))
+  .validator(
+    z.object({
+      categorySlug: z.string().optional(),
+      search: z.string().optional(),
+      sort: z.enum(PRODUCT_SORTS).optional(),
+      page: z.number().int().min(1).optional(),
+    }),
+  )
   .handler(async ({ data }) => {
-    const [categories, items] = await Promise.all([
+    const [categories, result] = await Promise.all([
       selectCategories(),
-      selectProducts({ categorySlug: data.categorySlug }),
+      selectProducts({
+        categorySlug: data.categorySlug,
+        search: data.search,
+        sort: data.sort,
+        page: data.page,
+      }),
     ])
-    return { categories, items }
+    return {
+      categories,
+      items: result.items,
+      total: result.total,
+      page: Math.max(1, data.page ?? 1),
+      pageSize: CATALOG_PAGE_SIZE,
+      sort: data.sort ?? 'newest',
+      search: data.search ?? '',
+    }
   })
 
 export const fetchProduct = createServerFn({ method: 'GET' })
@@ -130,7 +194,7 @@ export const fetchProduct = createServerFn({ method: 'GET' })
 
     if (!row) return null
 
-    const [images, variants] = await Promise.all([
+    const [images, variants, relatedResult] = await Promise.all([
       db
         .select({ id: productImage.id, url: productImage.url, alt: productImage.alt })
         .from(productImage)
@@ -146,7 +210,13 @@ export const fetchProduct = createServerFn({ method: 'GET' })
         .from(productVariant)
         .where(eq(productVariant.productId, row.id))
         .orderBy(asc(productVariant.position)),
+      selectProducts({ categorySlug: row.categorySlug, pageSize: 5 }),
     ])
 
-    return { ...row, images, variants }
+    return {
+      ...row,
+      images,
+      variants,
+      related: relatedResult.items.filter((item) => item.id !== row.id).slice(0, 4),
+    }
   })

@@ -23,7 +23,7 @@ function AdminLayout() {
     <>
       <Header session={session} />
       <main className='px-4 py-10 sm:px-8'>
-        <nav className='mb-6 flex gap-4 text-sm'>
+        <nav className='mb-6 flex flex-wrap gap-4 text-sm'>
           <Link
             to='/admin'
             activeOptions={{ exact: true }}
@@ -45,6 +45,20 @@ function AdminLayout() {
             className='no-underline'
           >
             Orders
+          </Link>
+          <Link
+            to='/admin/categories'
+            activeProps={{ className: 'underline' }}
+            className='no-underline'
+          >
+            Categories
+          </Link>
+          <Link
+            to='/admin/reviews'
+            activeProps={{ className: 'underline' }}
+            className='no-underline'
+          >
+            Reviews
           </Link>
           <Link
             to='/admin/coupons'

@@ -24,6 +24,7 @@ import { Route as ShopPagesSlugRouteImport } from './routes/_shop/pages/$slug'
 import { Route as ShopProductsIndexRouteImport } from './routes/_shop/products/index'
 import { Route as ShopProductsSlugRouteImport } from './routes/_shop/products/$slug'
 import { Route as AccountOrdersIdRouteImport } from './routes/account/orders/$id'
+import { Route as AdminCategoriesIndexRouteImport } from './routes/admin/categories/index'
 import { Route as AdminCouponsIndexRouteImport } from './routes/admin/coupons/index'
 import { Route as AdminOrdersIndexRouteImport } from './routes/admin/orders/index'
 import { Route as AdminOrdersIdRouteImport } from './routes/admin/orders/$id'
@@ -33,6 +34,7 @@ import { Route as AdminPagesNewRouteImport } from './routes/admin/pages/new'
 import { Route as AdminProductsIndexRouteImport } from './routes/admin/products/index'
 import { Route as AdminProductsIdRouteImport } from './routes/admin/products/$id'
 import { Route as AdminProductsNewRouteImport } from './routes/admin/products/new'
+import { Route as AdminReviewsIndexRouteImport } from './routes/admin/reviews/index'
 import { Route as AdminSettingsIndexRouteImport } from './routes/admin/settings/index'
 import { Route as ApiAuthSplatRouteImport } from './routes/api/auth/$'
 import { Route as ApiPaypalWebhookRouteImport } from './routes/api/paypal/webhook'
@@ -111,6 +113,11 @@ const AccountOrdersIdRoute = AccountOrdersIdRouteImport.update({
   path: '/orders/$id',
   getParentRoute: () => AccountRoute,
 } as any)
+const AdminCategoriesIndexRoute = AdminCategoriesIndexRouteImport.update({
+  id: '/categories/',
+  path: '/categories/',
+  getParentRoute: () => AdminRoute,
+} as any)
 const AdminCouponsIndexRoute = AdminCouponsIndexRouteImport.update({
   id: '/coupons/',
   path: '/coupons/',
@@ -156,6 +163,11 @@ const AdminProductsNewRoute = AdminProductsNewRouteImport.update({
   path: '/products/new',
   getParentRoute: () => AdminRoute,
 } as any)
+const AdminReviewsIndexRoute = AdminReviewsIndexRouteImport.update({
+  id: '/reviews/',
+  path: '/reviews/',
+  getParentRoute: () => AdminRoute,
+} as any)
 const AdminSettingsIndexRoute = AdminSettingsIndexRouteImport.update({
   id: '/settings/',
   path: '/settings/',
@@ -194,10 +206,12 @@ export interface FileRoutesByFullPath {
   '/api/paypal/webhook': typeof ApiPaypalWebhookRoute
   '/checkout/': typeof ShopCheckoutIndexRoute
   '/products/': typeof ShopProductsIndexRoute
+  '/admin/categories/': typeof AdminCategoriesIndexRoute
   '/admin/coupons/': typeof AdminCouponsIndexRoute
   '/admin/orders/': typeof AdminOrdersIndexRoute
   '/admin/pages/': typeof AdminPagesIndexRoute
   '/admin/products/': typeof AdminProductsIndexRoute
+  '/admin/reviews/': typeof AdminReviewsIndexRoute
   '/admin/settings/': typeof AdminSettingsIndexRoute
 }
 export interface FileRoutesByTo {
@@ -220,10 +234,12 @@ export interface FileRoutesByTo {
   '/api/paypal/webhook': typeof ApiPaypalWebhookRoute
   '/checkout': typeof ShopCheckoutIndexRoute
   '/products': typeof ShopProductsIndexRoute
+  '/admin/categories': typeof AdminCategoriesIndexRoute
   '/admin/coupons': typeof AdminCouponsIndexRoute
   '/admin/orders': typeof AdminOrdersIndexRoute
   '/admin/pages': typeof AdminPagesIndexRoute
   '/admin/products': typeof AdminProductsIndexRoute
+  '/admin/reviews': typeof AdminReviewsIndexRoute
   '/admin/settings': typeof AdminSettingsIndexRoute
 }
 export interface FileRoutesById {
@@ -250,10 +266,12 @@ export interface FileRoutesById {
   '/api/paypal/webhook': typeof ApiPaypalWebhookRoute
   '/_shop/checkout/': typeof ShopCheckoutIndexRoute
   '/_shop/products/': typeof ShopProductsIndexRoute
+  '/admin/categories/': typeof AdminCategoriesIndexRoute
   '/admin/coupons/': typeof AdminCouponsIndexRoute
   '/admin/orders/': typeof AdminOrdersIndexRoute
   '/admin/pages/': typeof AdminPagesIndexRoute
   '/admin/products/': typeof AdminProductsIndexRoute
+  '/admin/reviews/': typeof AdminReviewsIndexRoute
   '/admin/settings/': typeof AdminSettingsIndexRoute
 }
 export interface FileRouteTypes {
@@ -280,10 +298,12 @@ export interface FileRouteTypes {
     | '/api/paypal/webhook'
     | '/checkout/'
     | '/products/'
+    | '/admin/categories/'
     | '/admin/coupons/'
     | '/admin/orders/'
     | '/admin/pages/'
     | '/admin/products/'
+    | '/admin/reviews/'
     | '/admin/settings/'
   fileRoutesByTo: FileRoutesByTo
   to:
@@ -306,10 +326,12 @@ export interface FileRouteTypes {
     | '/api/paypal/webhook'
     | '/checkout'
     | '/products'
+    | '/admin/categories'
     | '/admin/coupons'
     | '/admin/orders'
     | '/admin/pages'
     | '/admin/products'
+    | '/admin/reviews'
     | '/admin/settings'
   id:
     | '__root__'
@@ -335,10 +357,12 @@ export interface FileRouteTypes {
     | '/api/paypal/webhook'
     | '/_shop/checkout/'
     | '/_shop/products/'
+    | '/admin/categories/'
     | '/admin/coupons/'
     | '/admin/orders/'
     | '/admin/pages/'
     | '/admin/products/'
+    | '/admin/reviews/'
     | '/admin/settings/'
   fileRoutesById: FileRoutesById
 }
@@ -458,6 +482,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AccountOrdersIdRouteImport
       parentRoute: typeof AccountRoute
     }
+    '/admin/categories/': {
+      id: '/admin/categories/'
+      path: '/categories'
+      fullPath: '/admin/categories/'
+      preLoaderRoute: typeof AdminCategoriesIndexRouteImport
+      parentRoute: typeof AdminRoute
+    }
     '/admin/coupons/': {
       id: '/admin/coupons/'
       path: '/coupons'
@@ -519,6 +550,13 @@ declare module '@tanstack/react-router' {
       path: '/products/new'
       fullPath: '/admin/products/new'
       preLoaderRoute: typeof AdminProductsNewRouteImport
+      parentRoute: typeof AdminRoute
+    }
+    '/admin/reviews/': {
+      id: '/admin/reviews/'
+      path: '/reviews'
+      fullPath: '/admin/reviews/'
+      preLoaderRoute: typeof AdminReviewsIndexRouteImport
       parentRoute: typeof AdminRoute
     }
     '/admin/settings/': {
@@ -589,10 +627,12 @@ interface AdminRouteChildren {
   AdminPagesNewRoute: typeof AdminPagesNewRoute
   AdminProductsIdRoute: typeof AdminProductsIdRoute
   AdminProductsNewRoute: typeof AdminProductsNewRoute
+  AdminCategoriesIndexRoute: typeof AdminCategoriesIndexRoute
   AdminCouponsIndexRoute: typeof AdminCouponsIndexRoute
   AdminOrdersIndexRoute: typeof AdminOrdersIndexRoute
   AdminPagesIndexRoute: typeof AdminPagesIndexRoute
   AdminProductsIndexRoute: typeof AdminProductsIndexRoute
+  AdminReviewsIndexRoute: typeof AdminReviewsIndexRoute
   AdminSettingsIndexRoute: typeof AdminSettingsIndexRoute
 }
 
@@ -603,10 +643,12 @@ const AdminRouteChildren: AdminRouteChildren = {
   AdminPagesNewRoute: AdminPagesNewRoute,
   AdminProductsIdRoute: AdminProductsIdRoute,
   AdminProductsNewRoute: AdminProductsNewRoute,
+  AdminCategoriesIndexRoute: AdminCategoriesIndexRoute,
   AdminCouponsIndexRoute: AdminCouponsIndexRoute,
   AdminOrdersIndexRoute: AdminOrdersIndexRoute,
   AdminPagesIndexRoute: AdminPagesIndexRoute,
   AdminProductsIndexRoute: AdminProductsIndexRoute,
+  AdminReviewsIndexRoute: AdminReviewsIndexRoute,
   AdminSettingsIndexRoute: AdminSettingsIndexRoute,
 }
 
