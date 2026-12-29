@@ -1,9 +1,27 @@
+import * as schema from '@schema'
 import { betterAuth } from 'better-auth'
+import { drizzleAdapter } from 'better-auth/adapters/drizzle'
+import { admin } from 'better-auth/plugins'
 import { tanstackStartCookies } from 'better-auth/tanstack-start'
+import { db } from 'void/db'
+import { env } from 'void/env'
 
-export const auth = betterAuth({
-  emailAndPassword: {
-    enabled: true,
-  },
-  plugins: [tanstackStartCookies()],
-})
+// Built per request: env is only readable inside a request, and baseURL follows
+// the request origin so it is correct on preview and production domains too.
+export function getAuth(request: Request) {
+  return betterAuth({
+    baseURL: new URL(request.url).origin,
+    secret: env.BETTER_AUTH_SECRET,
+    database: drizzleAdapter(db, { provider: 'sqlite', schema }),
+    emailAndPassword: { enabled: true },
+    advanced: { ipAddress: { ipAddressHeaders: ['cf-connecting-ip'] } },
+    plugins: [admin(), tanstackStartCookies()],
+  })
+}
+
+export type Auth = ReturnType<typeof getAuth>
+
+// Roles are stored comma-joined when a user has several.
+export function isAdmin(role: string | null | undefined) {
+  return role?.split(',').includes('admin') ?? false
+}

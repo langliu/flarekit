@@ -1,9 +1,8 @@
 import { TanStackDevtools } from '@tanstack/react-devtools'
-import { HeadContent, Scripts, createRootRoute } from '@tanstack/react-router'
+import { HeadContent, Link, Scripts, createRootRoute } from '@tanstack/react-router'
 import { TanStackRouterDevtoolsPanel } from '@tanstack/react-router-devtools'
 
-import Footer from '../components/Footer'
-import Header from '../components/Header'
+import { SITE_NAME } from '../lib/site'
 
 import appCss from '../styles.css?url'
 
@@ -20,7 +19,7 @@ export const Route = createRootRoute({
         content: 'width=device-width, initial-scale=1',
       },
       {
-        title: 'TanStack Start Starter',
+        title: SITE_NAME,
       },
     ],
     links: [
@@ -30,7 +29,9 @@ export const Route = createRootRoute({
       },
     ],
   }),
+  // Bare document on purpose: each layout (_shop, account, admin) renders its own chrome.
   shellComponent: RootDocument,
+  notFoundComponent: NotFound,
 })
 
 function RootDocument({ children }: { children: React.ReactNode }) {
@@ -41,9 +42,7 @@ function RootDocument({ children }: { children: React.ReactNode }) {
         <HeadContent />
       </head>
       <body className='font-sans [overflow-wrap:anywhere] antialiased selection:bg-[rgba(79,184,178,0.24)]'>
-        <Header />
         {children}
-        <Footer />
         <TanStackDevtools
           config={{
             position: 'bottom-right',
@@ -58,5 +57,18 @@ function RootDocument({ children }: { children: React.ReactNode }) {
         <Scripts />
       </body>
     </html>
+  )
+}
+
+function NotFound() {
+  return (
+    <main className='page-wrap px-4 py-24 text-center'>
+      <h1 className='m-0 text-2xl font-bold tracking-tight'>Page not found</h1>
+      <p className='mt-2 text-[var(--sea-ink-soft)]'>
+        <Link to='/' className='underline'>
+          Back to the shop
+        </Link>
+      </p>
+    </main>
   )
 }

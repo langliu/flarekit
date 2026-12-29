@@ -1,0 +1,106 @@
+import { useNavigate } from '@tanstack/react-router'
+import { createFileRoute, redirect } from '@tanstack/react-router'
+import { useState } from 'react'
+
+import { Button } from '../components/ui/button'
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '../components/ui/card'
+import { Input } from '../components/ui/input'
+import { Label } from '../components/ui/label'
+import { authClient } from '../lib/auth-client'
+import { fetchSession } from '../lib/session'
+import { SITE_NAME } from '../lib/site'
+
+// Only same-app paths: "//host" would leave the site after login.
+const safeRedirect = (value: unknown) =>
+  typeof value === 'string' && value.startsWith('/') && !value.startsWith('//') ? value : undefined
+
+export const Route = createFileRoute('/login')({
+  head: () => ({ meta: [{ title: `Sign in · ${SITE_NAME}` }] }),
+  validateSearch: (search): { redirect?: string } => ({ redirect: safeRedirect(search.redirect) }),
+  beforeLoad: async ({ search }) => {
+    if (await fetchSession()) throw redirect({ href: search.redirect ?? '/account' })
+  },
+  component: Login,
+})
+
+function Login() {
+  const navigate = useNavigate()
+  const { redirect: redirectTo } = Route.useSearch()
+  const [mode, setMode] = useState<'sign-in' | 'sign-up'>('sign-in')
+  const [error, setError] = useState<string | null>(null)
+  const [pending, setPending] = useState(false)
+  const isSignIn = mode === 'sign-in'
+
+  async function onSubmit(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    const form = new FormData(event.currentTarget)
+    const email = String(form.get('email'))
+    const password = String(form.get('password'))
+    setPending(true)
+    const result = isSignIn
+      ? await authClient.signIn.email({ email, password })
+      : await authClient.signUp.email({ email, password, name: String(form.get('name')) })
+    setPending(false)
+    if (result.error) {
+      setError(result.error.message ?? 'Something went wrong. Please try again.')
+      return
+    }
+    navigate({ href: redirectTo ?? '/account' })
+  }
+
+  return (
+    <main className='page-wrap flex justify-center px-4 py-16'>
+      <Card className='w-full max-w-sm'>
+        <CardHeader>
+          <CardTitle>{isSignIn ? `Sign in to ${SITE_NAME}` : 'Create account'}</CardTitle>
+          <CardDescription>
+            <button
+              type='button'
+              className='cursor-pointer underline'
+              onClick={() => {
+                setMode(isSignIn ? 'sign-up' : 'sign-in')
+                setError(null)
+              }}
+            >
+              {isSignIn ? 'Sign up' : 'Sign in instead'}
+            </button>
+            {isSignIn ? ' if you are new here.' : ' if you already have an account.'}
+          </CardDescription>
+        </CardHeader>
+        <CardContent>
+          <form className='grid gap-4' onSubmit={onSubmit}>
+            {!isSignIn && (
+              <div className='grid gap-2'>
+                <Label htmlFor='name'>Name</Label>
+                <Input id='name' name='name' autoComplete='name' required />
+              </div>
+            )}
+            <div className='grid gap-2'>
+              <Label htmlFor='email'>Email</Label>
+              <Input id='email' name='email' type='email' autoComplete='email' required />
+            </div>
+            <div className='grid gap-2'>
+              <Label htmlFor='password'>Password</Label>
+              <Input
+                id='password'
+                name='password'
+                type='password'
+                autoComplete={isSignIn ? 'current-password' : 'new-password'}
+                minLength={8}
+                required
+              />
+            </div>
+            {error && (
+              <p role='alert' className='text-destructive m-0 text-sm'>
+                {error}
+              </p>
+            )}
+            <Button type='submit' className='w-full' disabled={pending}>
+              {isSignIn ? 'Sign in' : 'Sign up'}
+            </Button>
+          </form>
+        </CardContent>
+      </Card>
+    </main>
+  )
+}

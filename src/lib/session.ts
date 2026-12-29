@@ -1,0 +1,45 @@
+import { createMiddleware, createServerFn } from '@tanstack/react-start'
+import { getRequest } from '@tanstack/react-start/server'
+
+import { getAuth, isAdmin } from './auth'
+
+export type Session = {
+  user: { id: string; name: string; email: string }
+  isAdmin: boolean
+}
+
+// Attach to every server function that needs to know who is calling.
+export const withSession = createMiddleware({ type: 'function' }).server(async ({ next }) => {
+  const request = getRequest()
+  const result = await getAuth(request).api.getSession({
+    headers: request.headers,
+    asResponse: false,
+  })
+  const user = result?.user
+  return next({
+    context: {
+      session: user
+        ? {
+            user: { id: user.id, name: user.name, email: user.email },
+            isAdmin: isAdmin(user.role),
+          }
+        : null,
+    },
+  })
+})
+
+// For route guards (navigation UX only). Guards do not protect data:
+// server functions must use `withSession` and call requireUser/requireAdmin.
+export const fetchSession = createServerFn({ method: 'GET' })
+  .middleware([withSession])
+  .handler(async ({ context }) => context.session)
+
+export function requireUser(session: Session | null): Session {
+  if (!session) throw new Error('UNAUTHORIZED')
+  return session
+}
+
+export function requireAdmin(session: Session | null): Session {
+  if (!session?.isAdmin) throw new Error('FORBIDDEN')
+  return session
+}

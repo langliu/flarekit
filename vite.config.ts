@@ -29,7 +29,7 @@ const config = defineConfig({
     sortTailwindcss: {
       functions: ['clsx', 'cn', 'cva', 'tw'],
     },
-    ignorePatterns: ['src/routeTree.gen.ts'],
+    ignorePatterns: ['src/routeTree.gen.ts', 'db/migrations'],
   },
 })
 
