@@ -48,6 +48,12 @@ function AccountOrderDetail() {
           <dt className='w-28 text-[var(--sea-ink-soft)]'>{t('account.status')}</dt>
           <dd className='m-0 font-semibold'>{order.status}</dd>
         </div>
+        {order.trackingNumber && (
+          <div className='flex gap-3'>
+            <dt className='w-28 shrink-0 text-[var(--sea-ink-soft)]'>{t('account.tracking')}</dt>
+            <dd className='m-0 font-mono'>{order.trackingNumber}</dd>
+          </div>
+        )}
         {order.shippingAddress && (
           <div className='flex gap-3'>
             <dt className='w-28 shrink-0 text-[var(--sea-ink-soft)]'>{t('account.shipping')}</dt>
