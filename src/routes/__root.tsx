@@ -2,6 +2,7 @@ import { TanStackDevtools } from '@tanstack/react-devtools'
 import { HeadContent, Link, Scripts, createRootRoute } from '@tanstack/react-router'
 import { TanStackRouterDevtoolsPanel } from '@tanstack/react-router-devtools'
 
+import { CartProvider } from '../lib/cart-store'
 import { SITE_NAME } from '../lib/site'
 
 import appCss from '../styles.css?url'
@@ -42,7 +43,7 @@ function RootDocument({ children }: { children: React.ReactNode }) {
         <HeadContent />
       </head>
       <body className='font-sans [overflow-wrap:anywhere] antialiased selection:bg-[rgba(79,184,178,0.24)]'>
-        {children}
+        <CartProvider>{children}</CartProvider>
         <TanStackDevtools
           config={{
             position: 'bottom-right',

@@ -14,8 +14,11 @@ import { Route as AccountRouteImport } from './routes/account'
 import { Route as AdminRouteImport } from './routes/admin'
 import { Route as LoginRouteImport } from './routes/login'
 import { Route as ShopIndexRouteImport } from './routes/_shop/index'
+import { Route as ShopCartRouteImport } from './routes/_shop/cart'
 import { Route as AccountIndexRouteImport } from './routes/account/index'
 import { Route as AdminIndexRouteImport } from './routes/admin/index'
+import { Route as ShopCheckoutIndexRouteImport } from './routes/_shop/checkout/index'
+import { Route as ShopCheckoutSuccessRouteImport } from './routes/_shop/checkout/success'
 import { Route as ShopProductsIndexRouteImport } from './routes/_shop/products/index'
 import { Route as ShopProductsSlugRouteImport } from './routes/_shop/products/$slug'
 import { Route as AdminProductsIndexRouteImport } from './routes/admin/products/index'
@@ -47,6 +50,11 @@ const ShopIndexRoute = ShopIndexRouteImport.update({
   path: '/',
   getParentRoute: () => ShopRoute,
 } as any)
+const ShopCartRoute = ShopCartRouteImport.update({
+  id: '/cart',
+  path: '/cart',
+  getParentRoute: () => ShopRoute,
+} as any)
 const AccountIndexRoute = AccountIndexRouteImport.update({
   id: '/',
   path: '/',
@@ -56,6 +64,16 @@ const AdminIndexRoute = AdminIndexRouteImport.update({
   id: '/',
   path: '/',
   getParentRoute: () => AdminRoute,
+} as any)
+const ShopCheckoutIndexRoute = ShopCheckoutIndexRouteImport.update({
+  id: '/checkout/',
+  path: '/checkout/',
+  getParentRoute: () => ShopRoute,
+} as any)
+const ShopCheckoutSuccessRoute = ShopCheckoutSuccessRouteImport.update({
+  id: '/checkout/success',
+  path: '/checkout/success',
+  getParentRoute: () => ShopRoute,
 } as any)
 const ShopProductsIndexRoute = ShopProductsIndexRouteImport.update({
   id: '/products/',
@@ -93,24 +111,30 @@ export interface FileRoutesByFullPath {
   '/account': typeof AccountRouteWithChildren
   '/admin': typeof AdminRouteWithChildren
   '/login': typeof LoginRoute
+  '/cart': typeof ShopCartRoute
   '/account/': typeof AccountIndexRoute
   '/admin/': typeof AdminIndexRoute
+  '/checkout/success': typeof ShopCheckoutSuccessRoute
   '/products/$slug': typeof ShopProductsSlugRoute
   '/admin/products/$id': typeof AdminProductsIdRoute
   '/admin/products/new': typeof AdminProductsNewRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
+  '/checkout/': typeof ShopCheckoutIndexRoute
   '/products/': typeof ShopProductsIndexRoute
   '/admin/products/': typeof AdminProductsIndexRoute
 }
 export interface FileRoutesByTo {
   '/login': typeof LoginRoute
+  '/cart': typeof ShopCartRoute
   '/': typeof ShopIndexRoute
   '/account': typeof AccountIndexRoute
   '/admin': typeof AdminIndexRoute
+  '/checkout/success': typeof ShopCheckoutSuccessRoute
   '/products/$slug': typeof ShopProductsSlugRoute
   '/admin/products/$id': typeof AdminProductsIdRoute
   '/admin/products/new': typeof AdminProductsNewRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
+  '/checkout': typeof ShopCheckoutIndexRoute
   '/products': typeof ShopProductsIndexRoute
   '/admin/products': typeof AdminProductsIndexRoute
 }
@@ -120,13 +144,16 @@ export interface FileRoutesById {
   '/account': typeof AccountRouteWithChildren
   '/admin': typeof AdminRouteWithChildren
   '/login': typeof LoginRoute
+  '/_shop/cart': typeof ShopCartRoute
   '/_shop/': typeof ShopIndexRoute
   '/account/': typeof AccountIndexRoute
   '/admin/': typeof AdminIndexRoute
+  '/_shop/checkout/success': typeof ShopCheckoutSuccessRoute
   '/_shop/products/$slug': typeof ShopProductsSlugRoute
   '/admin/products/$id': typeof AdminProductsIdRoute
   '/admin/products/new': typeof AdminProductsNewRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
+  '/_shop/checkout/': typeof ShopCheckoutIndexRoute
   '/_shop/products/': typeof ShopProductsIndexRoute
   '/admin/products/': typeof AdminProductsIndexRoute
 }
@@ -137,24 +164,30 @@ export interface FileRouteTypes {
     | '/account'
     | '/admin'
     | '/login'
+    | '/cart'
     | '/account/'
     | '/admin/'
+    | '/checkout/success'
     | '/products/$slug'
     | '/admin/products/$id'
     | '/admin/products/new'
     | '/api/auth/$'
+    | '/checkout/'
     | '/products/'
     | '/admin/products/'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/login'
+    | '/cart'
     | '/'
     | '/account'
     | '/admin'
+    | '/checkout/success'
     | '/products/$slug'
     | '/admin/products/$id'
     | '/admin/products/new'
     | '/api/auth/$'
+    | '/checkout'
     | '/products'
     | '/admin/products'
   id:
@@ -163,13 +196,16 @@ export interface FileRouteTypes {
     | '/account'
     | '/admin'
     | '/login'
+    | '/_shop/cart'
     | '/_shop/'
     | '/account/'
     | '/admin/'
+    | '/_shop/checkout/success'
     | '/_shop/products/$slug'
     | '/admin/products/$id'
     | '/admin/products/new'
     | '/api/auth/$'
+    | '/_shop/checkout/'
     | '/_shop/products/'
     | '/admin/products/'
   fileRoutesById: FileRoutesById
@@ -219,6 +255,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ShopIndexRouteImport
       parentRoute: typeof ShopRoute
     }
+    '/_shop/cart': {
+      id: '/_shop/cart'
+      path: '/cart'
+      fullPath: '/cart'
+      preLoaderRoute: typeof ShopCartRouteImport
+      parentRoute: typeof ShopRoute
+    }
     '/account/': {
       id: '/account/'
       path: '/'
@@ -232,6 +275,20 @@ declare module '@tanstack/react-router' {
       fullPath: '/admin/'
       preLoaderRoute: typeof AdminIndexRouteImport
       parentRoute: typeof AdminRoute
+    }
+    '/_shop/checkout/': {
+      id: '/_shop/checkout/'
+      path: '/checkout'
+      fullPath: '/checkout/'
+      preLoaderRoute: typeof ShopCheckoutIndexRouteImport
+      parentRoute: typeof ShopRoute
+    }
+    '/_shop/checkout/success': {
+      id: '/_shop/checkout/success'
+      path: '/checkout/success'
+      fullPath: '/checkout/success'
+      preLoaderRoute: typeof ShopCheckoutSuccessRouteImport
+      parentRoute: typeof ShopRoute
     }
     '/_shop/products/': {
       id: '/_shop/products/'
@@ -279,14 +336,20 @@ declare module '@tanstack/react-router' {
 }
 
 interface ShopRouteChildren {
+  ShopCartRoute: typeof ShopCartRoute
   ShopIndexRoute: typeof ShopIndexRoute
+  ShopCheckoutSuccessRoute: typeof ShopCheckoutSuccessRoute
   ShopProductsSlugRoute: typeof ShopProductsSlugRoute
+  ShopCheckoutIndexRoute: typeof ShopCheckoutIndexRoute
   ShopProductsIndexRoute: typeof ShopProductsIndexRoute
 }
 
 const ShopRouteChildren: ShopRouteChildren = {
+  ShopCartRoute: ShopCartRoute,
   ShopIndexRoute: ShopIndexRoute,
+  ShopCheckoutSuccessRoute: ShopCheckoutSuccessRoute,
   ShopProductsSlugRoute: ShopProductsSlugRoute,
+  ShopCheckoutIndexRoute: ShopCheckoutIndexRoute,
   ShopProductsIndexRoute: ShopProductsIndexRoute,
 }
 

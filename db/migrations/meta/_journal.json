@@ -15,6 +15,13 @@
       "when": 1798542515158,
       "tag": "20261229110835_lonely_roulette",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "6",
+      "when": 1798543198857,
+      "tag": "20261229111958_tranquil_sentry",
+      "breakpoints": true
     }
   ]
 }

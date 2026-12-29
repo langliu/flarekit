@@ -1,0 +1,122 @@
+import { env } from 'void/env'
+
+type PaypalConfig = { clientId: string; clientSecret: string; apiBase: string }
+
+function paypalConfig(): PaypalConfig {
+  const clientId = env.PAYPAL_CLIENT_ID
+  const clientSecret = env.PAYPAL_CLIENT_SECRET
+  if (!clientId || !clientSecret) {
+    throw new Error(
+      'PayPal is not configured. Set PAYPAL_CLIENT_ID and PAYPAL_CLIENT_SECRET in .env.',
+    )
+  }
+  return { clientId, clientSecret, apiBase: env.PAYPAL_API_BASE.replace(/\/+$/, '') }
+}
+
+type PaypalError = {
+  message?: string
+  error_description?: string
+  details?: { description?: string }[]
+}
+
+async function readJson(response: Response): Promise<Record<string, unknown>> {
+  return (await response.json().catch(() => ({}))) as Record<string, unknown>
+}
+
+function errorMessage(payload: PaypalError, fallback: string) {
+  const detail = payload.details?.[0]?.description ?? payload.message ?? payload.error_description
+  return typeof detail === 'string' && detail ? detail : fallback
+}
+
+async function getAccessToken(config: PaypalConfig) {
+  const response = await fetch(`${config.apiBase}/v1/oauth2/token`, {
+    method: 'POST',
+    headers: {
+      Authorization: `Basic ${btoa(`${config.clientId}:${config.clientSecret}`)}`,
+      'content-type': 'application/x-www-form-urlencoded',
+    },
+    body: 'grant_type=client_credentials',
+  })
+  const payload = await readJson(response)
+  if (!response.ok || typeof payload.access_token !== 'string') {
+    throw new Error(`PayPal authentication failed: ${errorMessage(payload, response.statusText)}`)
+  }
+  return payload.access_token
+}
+
+type PaypalOrder = {
+  id: string
+  links?: { rel: string; href: string }[]
+}
+
+export async function createPaypalOrder(input: {
+  amountCents: number
+  currency: string
+  referenceId: string
+  description: string
+  returnUrl: string
+  cancelUrl: string
+}) {
+  const config = paypalConfig()
+  const accessToken = await getAccessToken(config)
+  const response = await fetch(`${config.apiBase}/v2/checkout/orders`, {
+    method: 'POST',
+    headers: { Authorization: `Bearer ${accessToken}`, 'content-type': 'application/json' },
+    body: JSON.stringify({
+      intent: 'CAPTURE',
+      purchase_units: [
+        {
+          reference_id: input.referenceId,
+          description: input.description.slice(0, 127),
+          amount: { currency_code: input.currency, value: (input.amountCents / 100).toFixed(2) },
+        },
+      ],
+      application_context: {
+        user_action: 'PAY_NOW',
+        return_url: input.returnUrl,
+        cancel_url: input.cancelUrl,
+      },
+    }),
+  })
+  const payload = (await readJson(response)) as PaypalOrder & PaypalError
+  const approveUrl = payload.links?.find((link) => link.rel === 'approve')?.href
+  if (!response.ok || typeof payload.id !== 'string' || typeof approveUrl !== 'string') {
+    throw new Error(
+      `PayPal could not create the order: ${errorMessage(payload, response.statusText)}`,
+    )
+  }
+  return { id: payload.id, approveUrl }
+}
+
+export type PaypalCaptureResult = { status: string; captureId: string | null; email: string | null }
+
+type PaypalCapture = {
+  status?: string
+  payer?: { email_address?: string }
+  purchase_units?: { payments?: { captures?: { id?: string }[] } }[]
+}
+
+export async function capturePaypalOrder(paypalOrderId: string): Promise<PaypalCaptureResult> {
+  const config = paypalConfig()
+  const accessToken = await getAccessToken(config)
+  const response = await fetch(
+    `${config.apiBase}/v2/checkout/orders/${encodeURIComponent(paypalOrderId)}/capture`,
+    {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${accessToken}`, 'content-type': 'application/json' },
+      body: '{}',
+    },
+  )
+  const payload = (await readJson(response)) as PaypalCapture & PaypalError
+  if (!response.ok) {
+    throw new Error(
+      `PayPal could not capture the payment: ${errorMessage(payload, response.statusText)}`,
+    )
+  }
+  const capture = payload.purchase_units?.[0]?.payments?.captures?.[0]
+  return {
+    status: typeof payload.status === 'string' ? payload.status : 'UNKNOWN',
+    captureId: typeof capture?.id === 'string' ? capture.id : null,
+    email: typeof payload.payer?.email_address === 'string' ? payload.payer.email_address : null,
+  }
+}

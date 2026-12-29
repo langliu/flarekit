@@ -1,12 +1,14 @@
 import { Link, useRouter } from '@tanstack/react-router'
 
 import { authClient } from '../lib/auth-client'
+import { useCart } from '../lib/cart-store'
 import type { Session } from '../lib/session'
 import { SITE_NAME } from '../lib/site'
 import ThemeToggle from './ThemeToggle'
 
 export default function Header({ session }: { session: Session | null }) {
   const router = useRouter()
+  const { count } = useCart()
 
   async function signOut() {
     await authClient.signOut()
@@ -31,6 +33,9 @@ export default function Header({ session }: { session: Session | null }) {
         </Link>
 
         <div className='ml-auto flex items-center gap-x-4 gap-y-1 text-sm font-semibold'>
+          <Link to='/cart' className='nav-link' activeProps={{ className: 'nav-link is-active' }}>
+            Cart{count > 0 ? ` (${count})` : ''}
+          </Link>
           {session ? (
             <>
               {session.isAdmin && (

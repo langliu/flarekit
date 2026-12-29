@@ -1,0 +1,137 @@
+import { Link, createFileRoute } from '@tanstack/react-router'
+import { useEffect, useState } from 'react'
+
+import { Button } from '../../components/ui/button'
+import { fetchCart } from '../../lib/cart'
+import { useCart } from '../../lib/cart-store'
+import type { CartSummary } from '../../lib/cart-types'
+import { formatUsd } from '../../lib/format'
+import { SITE_NAME } from '../../lib/site'
+
+export const Route = createFileRoute('/_shop/cart')({
+  head: () => ({ meta: [{ title: `Cart · ${SITE_NAME}` }] }),
+  component: CartPage,
+})
+
+function CartPage() {
+  const { items, loaded, setQuantity, removeItem } = useCart()
+  const [summary, setSummary] = useState<CartSummary | null>(null)
+  const [error, setError] = useState<string | null>(null)
+
+  useEffect(() => {
+    if (!loaded || items.length === 0) return
+    let cancelled = false
+    fetchCart({ data: { items } })
+      .then((result) => {
+        if (cancelled) return
+        setSummary(result)
+        setError(null)
+      })
+      .catch((cause: unknown) => {
+        if (!cancelled)
+          setError(cause instanceof Error ? cause.message : 'Could not load your cart.')
+      })
+    return () => {
+      cancelled = true
+    }
+  }, [items, loaded])
+
+  if (!loaded) return null
+
+  if (items.length === 0) {
+    return (
+      <section className='page-wrap px-4 py-16'>
+        <h1 className='m-0 text-2xl font-bold tracking-tight'>Your cart is empty</h1>
+        <p className='mt-4'>
+          <Link to='/products' className='underline'>
+            Browse products
+          </Link>
+        </p>
+      </section>
+    )
+  }
+
+  const unavailable = summary ? items.length - summary.lines.length : 0
+
+  return (
+    <section className='page-wrap px-4 py-10'>
+      <h1 className='m-0 text-2xl font-bold tracking-tight'>Cart</h1>
+      {error && <p className='text-destructive mt-4'>{error}</p>}
+      {!summary && !error && <p className='mt-4 text-[var(--sea-ink-soft)]'>Loading…</p>}
+      {summary && summary.lines.length > 0 && (
+        <>
+          {unavailable > 0 && (
+            <p className='mt-4 text-sm text-[var(--sea-ink-soft)]'>
+              {unavailable} item{unavailable > 1 ? 's' : ''} in your cart{' '}
+              {unavailable > 1 ? 'are' : 'is'} no longer available and{' '}
+              {unavailable > 1 ? 'were' : 'was'} left out.
+            </p>
+          )}
+          <ul className='mt-6 grid gap-4'>
+            {summary.lines.map((line) => (
+              <li
+                key={line.variantId}
+                className='flex flex-wrap items-center gap-4 rounded-2xl border border-[var(--line)] p-4'
+              >
+                {line.imageUrl ? (
+                  <img src={line.imageUrl} alt='' className='h-20 w-20 rounded-xl object-cover' />
+                ) : (
+                  <div className='h-20 w-20 rounded-xl bg-[var(--line)]' />
+                )}
+                <div className='min-w-40 flex-1'>
+                  <Link
+                    to='/products/$slug'
+                    params={{ slug: line.productSlug }}
+                    className='font-semibold text-[var(--sea-ink)] underline-offset-4 hover:underline'
+                  >
+                    {line.productName}
+                  </Link>
+                  <p className='m-0 mt-1 text-sm text-[var(--sea-ink-soft)]'>
+                    {line.variantName} · {formatUsd(line.unitPriceCents)}
+                  </p>
+                  {line.quantity > line.stock && (
+                    <p className='text-destructive m-0 mt-1 text-sm'>
+                      Only {line.stock} left in stock.
+                    </p>
+                  )}
+                </div>
+                <label className='flex items-center gap-2 text-sm text-[var(--sea-ink-soft)]'>
+                  Qty
+                  <input
+                    type='number'
+                    min={1}
+                    max={Math.max(1, Math.min(99, line.stock))}
+                    value={line.quantity}
+                    onChange={(event) =>
+                      setQuantity(
+                        line.variantId,
+                        Math.max(1, Math.trunc(Number(event.target.value) || 1)),
+                      )
+                    }
+                    className='w-16 rounded-lg border border-[var(--line)] bg-[var(--chip-bg)] px-2 py-1.5 text-[var(--sea-ink)]'
+                  />
+                </label>
+                <span className='w-24 text-right font-semibold text-[var(--sea-ink)]'>
+                  {formatUsd(line.lineTotalCents)}
+                </span>
+                <button
+                  type='button'
+                  onClick={() => removeItem(line.variantId)}
+                  className='cursor-pointer text-sm text-[var(--sea-ink-soft)] underline'
+                >
+                  Remove
+                </button>
+              </li>
+            ))}
+          </ul>
+          <div className='mt-8 flex flex-wrap items-center justify-end gap-4'>
+            <span className='text-lg font-semibold text-[var(--sea-ink)]'>
+              Subtotal: {formatUsd(summary.subtotalCents)}
+            </span>
+            <Button render={<Link to='/checkout' />}>Checkout</Button>
+          </div>
+        </>
+      )}
+    </section>
+  )
+}

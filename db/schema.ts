@@ -107,3 +107,34 @@ export const productVariant = sqliteTable('product_variant', {
   stock: integer('stock').notNull().default(0),
   position: integer('position').notNull().default(0),
 })
+
+export const order = sqliteTable('order', {
+  id: text('id').primaryKey(),
+  userId: text('user_id').references(() => user.id, { onDelete: 'set null' }),
+  email: text('email'),
+  status: text('status', { enum: ['pending', 'paid', 'failed'] })
+    .notNull()
+    .default('pending'),
+  currency: text('currency').notNull().default('USD'),
+  subtotalCents: integer('subtotal_cents').notNull(),
+  totalCents: integer('total_cents').notNull(),
+  paypalOrderId: text('paypal_order_id').unique(),
+  paypalCaptureId: text('paypal_capture_id'),
+  createdAt: text('created_at').notNull(),
+  paidAt: text('paid_at'),
+})
+
+export const orderItem = sqliteTable('order_item', {
+  id: text('id').primaryKey(),
+  orderId: text('order_id')
+    .notNull()
+    .references(() => order.id, { onDelete: 'cascade' }),
+  variantId: text('variant_id').references(() => productVariant.id, { onDelete: 'set null' }),
+  productName: text('product_name').notNull(),
+  productSlug: text('product_slug').notNull(),
+  variantName: text('variant_name').notNull(),
+  sku: text('sku').notNull(),
+  unitPriceCents: integer('unit_price_cents').notNull(),
+  quantity: integer('quantity').notNull(),
+  lineTotalCents: integer('line_total_cents').notNull(),
+})

@@ -1,6 +1,8 @@
 import { Link, createFileRoute, notFound } from '@tanstack/react-router'
 import { useState } from 'react'
 
+import { Button } from '../../../components/ui/button'
+import { useCart } from '../../../lib/cart-store'
 import { fetchProduct } from '../../../lib/catalog'
 import { formatUsd } from '../../../lib/format'
 import { SITE_NAME } from '../../../lib/site'
@@ -20,7 +22,23 @@ export const Route = createFileRoute('/_shop/products/$slug')({
 function ProductDetail() {
   const product = Route.useLoaderData()
   const [imageIndex, setImageIndex] = useState(0)
+  const [variantId, setVariantId] = useState(
+    () =>
+      product.variants.find((variant) => variant.stock > 0)?.id ?? product.variants[0]?.id ?? '',
+  )
+  const [quantity, setQuantity] = useState(1)
+  const [added, setAdded] = useState(false)
+  const { addItem } = useCart()
   const activeImage = product.images[imageIndex] ?? product.images[0]
+  const selectedVariant = product.variants.find((variant) => variant.id === variantId)
+  const priceCents = selectedVariant?.priceCents ?? product.priceCents
+  const canAdd = Boolean(selectedVariant && selectedVariant.stock > 0)
+
+  function addToCart() {
+    if (!canAdd || !selectedVariant) return
+    addItem(selectedVariant.id, quantity)
+    setAdded(true)
+  }
 
   return (
     <section className='page-wrap px-4 py-10'>
@@ -70,7 +88,7 @@ function ProductDetail() {
           </h1>
           <p className='m-0 mt-3 flex items-baseline gap-3'>
             <span className='text-2xl font-semibold text-[var(--sea-ink)]'>
-              {formatUsd(product.priceCents)}
+              {formatUsd(priceCents)}
             </span>
             {product.compareAtCents ? (
               <span className='text-base text-[var(--sea-ink-soft)] line-through'>
@@ -81,30 +99,75 @@ function ProductDetail() {
 
           <div className='mt-6'>
             <p className='m-0 text-sm font-semibold text-[var(--sea-ink)]'>Options</p>
-            <ul className='mt-3 grid gap-2'>
-              {product.variants.map((variant) => (
-                <li
-                  key={variant.id}
-                  className='flex items-center justify-between rounded-xl border border-[var(--line)] bg-[var(--chip-bg)] px-4 py-3'
-                >
-                  <span className='text-[var(--sea-ink)]'>{variant.name}</span>
-                  <span className='flex items-center gap-3 text-sm'>
-                    {variant.priceCents != null && (
-                      <span className='font-semibold text-[var(--sea-ink)]'>
-                        {formatUsd(variant.priceCents)}
+            <div className='mt-3 grid gap-2' role='radiogroup' aria-label='Options'>
+              {product.variants.map((variant) => {
+                const selected = variant.id === variantId
+                return (
+                  <button
+                    key={variant.id}
+                    type='button'
+                    role='radio'
+                    aria-checked={selected}
+                    disabled={variant.stock <= 0}
+                    onClick={() => {
+                      setVariantId(variant.id)
+                      setQuantity(1)
+                      setAdded(false)
+                    }}
+                    className={`flex cursor-pointer items-center justify-between rounded-xl border px-4 py-3 text-left disabled:cursor-not-allowed disabled:opacity-60 ${
+                      selected
+                        ? 'border-[var(--sea-ink)] bg-[var(--chip-bg)]'
+                        : 'border-[var(--line)] bg-[var(--chip-bg)]'
+                    }`}
+                  >
+                    <span className='text-[var(--sea-ink)]'>{variant.name}</span>
+                    <span className='flex items-center gap-3 text-sm'>
+                      {variant.priceCents != null && (
+                        <span className='font-semibold text-[var(--sea-ink)]'>
+                          {formatUsd(variant.priceCents)}
+                        </span>
+                      )}
+                      <span
+                        className={
+                          variant.stock > 0 ? 'text-[var(--sea-ink-soft)]' : 'text-destructive'
+                        }
+                      >
+                        {variant.stock > 0 ? `${variant.stock} in stock` : 'Sold out'}
                       </span>
-                    )}
-                    <span
-                      className={
-                        variant.stock > 0 ? 'text-[var(--sea-ink-soft)]' : 'text-destructive'
-                      }
-                    >
-                      {variant.stock > 0 ? 'In stock' : 'Sold out'}
                     </span>
-                  </span>
-                </li>
-              ))}
-            </ul>
+                  </button>
+                )
+              })}
+            </div>
+          </div>
+
+          <div className='mt-6 flex flex-wrap items-center gap-3'>
+            <label className='flex items-center gap-2 text-sm text-[var(--sea-ink-soft)]'>
+              Qty
+              <input
+                type='number'
+                min={1}
+                max={Math.max(1, selectedVariant?.stock ?? 1)}
+                value={quantity}
+                onChange={(event) =>
+                  setQuantity(
+                    Math.min(
+                      Math.max(1, selectedVariant?.stock ?? 1),
+                      Math.max(1, Math.trunc(Number(event.target.value) || 1)),
+                    ),
+                  )
+                }
+                className='w-16 rounded-lg border border-[var(--line)] bg-[var(--chip-bg)] px-2 py-1.5 text-[var(--sea-ink)]'
+              />
+            </label>
+            <Button type='button' disabled={!canAdd} onClick={addToCart}>
+              {canAdd ? 'Add to cart' : 'Sold out'}
+            </Button>
+            {added && (
+              <Link to='/cart' className='text-sm underline'>
+                View cart
+              </Link>
+            )}
           </div>
 
           <p className='mt-6 whitespace-pre-line text-[var(--sea-ink-soft)]'>
