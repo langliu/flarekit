@@ -1,5 +1,13 @@
 import { Link, createFileRoute, notFound } from '@tanstack/react-router'
 
+import {
+  Table,
+  TableHeader,
+  TableBody,
+  TableRow,
+  TableHead,
+  TableCell,
+} from '../../../components/ui/table'
 import { fetchMyOrder } from '../../../lib/checkout'
 import { formatMoney } from '../../../lib/format'
 import { useT } from '../../../lib/prefs-context'
@@ -61,19 +69,19 @@ function AccountOrderDetail() {
         </p>
       )}
 
-      <table className='mt-8 w-full max-w-xl border-collapse text-sm'>
-        <thead>
-          <tr className='border-b border-[var(--line)] text-left text-[var(--sea-ink-soft)]'>
-            <th className='py-2 font-medium'>{t('account.product')}</th>
-            <th className='py-2 font-medium'>{t('account.variant')}</th>
-            <th className='py-2 font-medium'>{t('account.qty')}</th>
-            <th className='py-2 text-right font-medium'>{t('account.total')}</th>
-          </tr>
-        </thead>
-        <tbody>
+      <Table className='mt-8 w-full max-w-xl border-collapse text-sm'>
+        <TableHeader>
+          <TableRow className='border-b border-[var(--line)] text-left text-[var(--sea-ink-soft)]'>
+            <TableHead className='py-2 font-medium'>{t('account.product')}</TableHead>
+            <TableHead className='py-2 font-medium'>{t('account.variant')}</TableHead>
+            <TableHead className='py-2 font-medium'>{t('account.qty')}</TableHead>
+            <TableHead className='py-2 text-right font-medium'>{t('account.total')}</TableHead>
+          </TableRow>
+        </TableHeader>
+        <TableBody>
           {order.items.map((item) => (
-            <tr key={item.id} className='border-b border-[var(--line)]'>
-              <td className='py-2'>
+            <TableRow key={item.id} className='border-b border-[var(--line)]'>
+              <TableCell className='py-2'>
                 <Link
                   to='/products/$slug'
                   params={{ slug: item.productSlug }}
@@ -81,16 +89,16 @@ function AccountOrderDetail() {
                 >
                   {item.productName}
                 </Link>
-              </td>
-              <td className='py-2'>{item.variantName}</td>
-              <td className='py-2'>{item.quantity}</td>
-              <td className='py-2 text-right'>
+              </TableCell>
+              <TableCell className='py-2'>{item.variantName}</TableCell>
+              <TableCell className='py-2'>{item.quantity}</TableCell>
+              <TableCell className='py-2 text-right'>
                 {formatMoney(item.lineTotalCents, order.currency)}
-              </td>
-            </tr>
+              </TableCell>
+            </TableRow>
           ))}
-        </tbody>
-      </table>
+        </TableBody>
+      </Table>
       <p className='mt-4 text-right font-semibold'>
         {t('account.total')}: {formatMoney(order.totalCents, order.currency)}
       </p>

@@ -4,8 +4,10 @@ import { useState } from 'react'
 import { savePage } from '../../lib/admin-pages'
 import type { PageInput } from '../../lib/page-input'
 import { Button } from '../ui/button'
+import { Checkbox } from '../ui/checkbox'
 import { Input } from '../ui/input'
 import { Label } from '../ui/label'
+import { Textarea } from '../ui/textarea'
 
 function Field(props: { label: string; children: React.ReactNode }) {
   return (
@@ -74,26 +76,25 @@ export function PageForm(props: { page: PageInput | null }) {
         </Field>
       </div>
       <Field label='Body (English)'>
-        <textarea
-          className='border-input min-h-40 w-full rounded-lg border bg-transparent px-2.5 py-1.5 text-sm outline-none'
+        <Textarea
+          className='min-h-40'
           value={bodyEn}
           onChange={(event) => setBodyEn(event.target.value)}
           required
         />
       </Field>
       <Field label='Body (中文)'>
-        <textarea
-          className='border-input min-h-40 w-full rounded-lg border bg-transparent px-2.5 py-1.5 text-sm outline-none'
+        <Textarea
+          className='min-h-40'
           value={bodyZh}
           onChange={(event) => setBodyZh(event.target.value)}
           required
         />
       </Field>
       <label className='flex items-center gap-2 text-sm'>
-        <input
-          type='checkbox'
+        <Checkbox
           checked={published}
-          onChange={(event) => setPublished(event.target.checked)}
+          onCheckedChange={(checked) => setPublished(checked === true)}
         />
         Published
       </label>

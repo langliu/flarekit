@@ -5,6 +5,21 @@ import { Button } from '../../../components/ui/button'
 import { Input } from '../../../components/ui/input'
 import { Label } from '../../../components/ui/label'
 import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '../../../components/ui/select'
+import {
+  Table,
+  TableHeader,
+  TableBody,
+  TableRow,
+  TableHead,
+  TableCell,
+} from '../../../components/ui/table'
+import {
   createCoupon,
   deleteCoupon,
   fetchAdminCoupons,
@@ -94,15 +109,22 @@ function AdminCoupons() {
         </div>
         <div className='grid gap-1'>
           <Label htmlFor='coupon-type'>Type</Label>
-          <select
-            id='coupon-type'
-            className='border-input h-8 w-full rounded-lg border bg-transparent px-2 text-sm'
+          <Select
+            items={[
+              { value: 'percent', label: 'Percent off' },
+              { value: 'fixed', label: 'Fixed amount off (USD)' },
+            ]}
             value={type}
-            onChange={(event) => setType(event.target.value as 'percent' | 'fixed')}
+            onValueChange={(value) => value && setType(value as 'percent' | 'fixed')}
           >
-            <option value='percent'>Percent off</option>
-            <option value='fixed'>Fixed amount off (USD)</option>
-          </select>
+            <SelectTrigger id='coupon-type' className='w-full'>
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value='percent'>Percent off</SelectItem>
+              <SelectItem value='fixed'>Fixed amount off (USD)</SelectItem>
+            </SelectContent>
+          </Select>
         </div>
         <div className='grid gap-1'>
           <Label htmlFor='coupon-value'>
@@ -147,29 +169,29 @@ function AdminCoupons() {
         </p>
       )}
 
-      <table className='mt-8 w-full border-collapse text-sm'>
-        <thead>
-          <tr className='border-b border-[var(--line)] text-left text-[var(--sea-ink-soft)]'>
-            <th className='py-2 font-medium'>Code</th>
-            <th className='py-2 font-medium'>Discount</th>
-            <th className='py-2 font-medium'>Min subtotal</th>
-            <th className='py-2 font-medium'>Expires</th>
-            <th className='py-2 font-medium'>Active</th>
-            <th className='py-2 font-medium'> </th>
-          </tr>
-        </thead>
-        <tbody>
+      <Table className='mt-8 w-full border-collapse text-sm'>
+        <TableHeader>
+          <TableRow className='border-b border-[var(--line)] text-left text-[var(--sea-ink-soft)]'>
+            <TableHead className='py-2 font-medium'>Code</TableHead>
+            <TableHead className='py-2 font-medium'>Discount</TableHead>
+            <TableHead className='py-2 font-medium'>Min subtotal</TableHead>
+            <TableHead className='py-2 font-medium'>Expires</TableHead>
+            <TableHead className='py-2 font-medium'>Active</TableHead>
+            <TableHead className='py-2 font-medium'> </TableHead>
+          </TableRow>
+        </TableHeader>
+        <TableBody>
           {coupons.map((item) => (
-            <tr key={item.id} className='border-b border-[var(--line)]'>
-              <td className='py-2 font-mono'>{item.code}</td>
-              <td className='py-2'>
+            <TableRow key={item.id} className='border-b border-[var(--line)]'>
+              <TableCell className='py-2 font-mono'>{item.code}</TableCell>
+              <TableCell className='py-2'>
                 {item.type === 'percent' ? `${item.value}%` : formatUsd(item.value)}
-              </td>
-              <td className='py-2'>{formatUsd(item.minSubtotalCents)}</td>
-              <td className='py-2'>
+              </TableCell>
+              <TableCell className='py-2'>{formatUsd(item.minSubtotalCents)}</TableCell>
+              <TableCell className='py-2'>
                 {item.expiresAt ? new Date(item.expiresAt).toLocaleDateString() : '—'}
-              </td>
-              <td className='py-2'>
+              </TableCell>
+              <TableCell className='py-2'>
                 <Button
                   type='button'
                   variant='outline'
@@ -178,8 +200,8 @@ function AdminCoupons() {
                 >
                   {item.active ? 'Active' : 'Inactive'}
                 </Button>
-              </td>
-              <td className='py-2 text-right'>
+              </TableCell>
+              <TableCell className='py-2 text-right'>
                 <Button
                   type='button'
                   variant='destructive'
@@ -188,11 +210,11 @@ function AdminCoupons() {
                 >
                   Delete
                 </Button>
-              </td>
-            </tr>
+              </TableCell>
+            </TableRow>
           ))}
-        </tbody>
-      </table>
+        </TableBody>
+      </Table>
       {coupons.length === 0 && <p className='mt-4 text-sm'>No coupons yet.</p>}
     </section>
   )

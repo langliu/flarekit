@@ -2,6 +2,7 @@ import { Link, createFileRoute, notFound } from '@tanstack/react-router'
 import { useState } from 'react'
 
 import { Button } from '../../../components/ui/button'
+import { Input } from '../../../components/ui/input'
 import { useCart } from '../../../lib/cart-store'
 import { fetchProduct } from '../../../lib/catalog'
 import { useLocalized, usePrice, useT } from '../../../lib/prefs-context'
@@ -71,17 +72,18 @@ function ProductDetail() {
           {product.images.length > 1 && (
             <div className='mt-3 flex gap-3'>
               {product.images.map((image, index) => (
-                <button
+                <Button
                   key={image.id}
                   type='button'
+                  variant='ghost'
                   onClick={() => setImageIndex(index)}
                   aria-label={t('product.showImage', { index: index + 1 })}
-                  className={`cursor-pointer overflow-hidden rounded-xl border-2 p-0 ${
+                  className={`h-20 w-20 overflow-hidden rounded-xl border-2 p-0 ${
                     index === imageIndex ? 'border-[var(--sea-ink)]' : 'border-transparent'
                   }`}
                 >
                   <img src={image.url} alt='' className='h-20 w-20 object-cover' />
-                </button>
+                </Button>
               ))}
             </div>
           )}
@@ -110,9 +112,10 @@ function ProductDetail() {
               {product.variants.map((variant) => {
                 const selected = variant.id === variantId
                 return (
-                  <button
+                  <Button
                     key={variant.id}
                     type='button'
+                    variant='ghost'
                     role='radio'
                     aria-checked={selected}
                     disabled={variant.stock <= 0}
@@ -121,7 +124,7 @@ function ProductDetail() {
                       setQuantity(1)
                       setAdded(false)
                     }}
-                    className={`flex cursor-pointer items-center justify-between rounded-xl border px-4 py-3 text-left disabled:cursor-not-allowed disabled:opacity-60 ${
+                    className={`h-auto w-full items-center justify-between rounded-xl border px-4 py-3 whitespace-normal ${
                       selected
                         ? 'border-[var(--sea-ink)] bg-[var(--chip-bg)]'
                         : 'border-[var(--line)] bg-[var(--chip-bg)]'
@@ -144,7 +147,7 @@ function ProductDetail() {
                           : t('product.soldOut')}
                       </span>
                     </span>
-                  </button>
+                  </Button>
                 )
               })}
             </div>
@@ -153,11 +156,11 @@ function ProductDetail() {
           <div className='mt-6 flex flex-wrap items-center gap-3'>
             <label className='flex items-center gap-2 text-sm text-[var(--sea-ink-soft)]'>
               {t('product.qty')}
-              <input
+              <Input
                 type='number'
                 min={1}
                 max={Math.max(1, selectedVariant?.stock ?? 1)}
-                value={quantity}
+                value={String(quantity)}
                 onChange={(event) =>
                   setQuantity(
                     Math.min(
@@ -166,7 +169,7 @@ function ProductDetail() {
                     ),
                   )
                 }
-                className='w-16 rounded-lg border border-[var(--line)] bg-[var(--chip-bg)] px-2 py-1.5 text-[var(--sea-ink)]'
+                className='w-16 px-2'
               />
             </label>
             <Button type='button' disabled={!canAdd} onClick={addToCart}>

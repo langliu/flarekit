@@ -7,9 +7,8 @@ import { usePrefs, useT } from '../lib/prefs-context'
 import type { Session } from '../lib/session'
 import { SITE_NAME } from '../lib/site'
 import ThemeToggle from './ThemeToggle'
-
-const selectClass =
-  'rounded-lg border border-[var(--line)] bg-[var(--chip-bg)] px-1.5 py-1 text-xs font-semibold text-[var(--sea-ink)]'
+import { Button } from './ui/button'
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from './ui/select'
 
 function PrefsControls() {
   const { locale, currency } = usePrefs()
@@ -22,27 +21,38 @@ function PrefsControls() {
 
   return (
     <>
-      <select
-        aria-label={t('footer.language')}
+      <Select
+        items={[
+          { value: 'en', label: 'English' },
+          { value: 'zh', label: '中文' },
+        ]}
         value={locale}
-        onChange={(event) => setPref('locale', event.target.value)}
-        className={selectClass}
+        onValueChange={(value) => value && setPref('locale', value)}
       >
-        <option value='en'>English</option>
-        <option value='zh'>中文</option>
-      </select>
-      <select
-        aria-label={t('footer.currency')}
+        <SelectTrigger aria-label={t('footer.language')} size='sm'>
+          <SelectValue />
+        </SelectTrigger>
+        <SelectContent>
+          <SelectItem value='en'>English</SelectItem>
+          <SelectItem value='zh'>中文</SelectItem>
+        </SelectContent>
+      </Select>
+      <Select
+        items={CURRENCY_CODES.map((code) => ({ value: code, label: code }))}
         value={currency}
-        onChange={(event) => setPref('currency', event.target.value)}
-        className={selectClass}
+        onValueChange={(value) => value && setPref('currency', value)}
       >
-        {CURRENCY_CODES.map((code) => (
-          <option key={code} value={code}>
-            {code}
-          </option>
-        ))}
-      </select>
+        <SelectTrigger aria-label={t('footer.currency')} size='sm'>
+          <SelectValue />
+        </SelectTrigger>
+        <SelectContent>
+          {CURRENCY_CODES.map((code) => (
+            <SelectItem key={code} value={code}>
+              {code}
+            </SelectItem>
+          ))}
+        </SelectContent>
+      </Select>
     </>
   )
 }
@@ -96,9 +106,15 @@ export default function Header({ session }: { session: Session | null }) {
               >
                 {t('nav.account')}
               </Link>
-              <button type='button' className='nav-link cursor-pointer' onClick={signOut}>
+              <Button
+                type='button'
+                variant='link'
+                size='xs'
+                className='nav-link h-auto p-0'
+                onClick={signOut}
+              >
                 {t('nav.signOut')}
-              </button>
+              </Button>
             </>
           ) : (
             <Link

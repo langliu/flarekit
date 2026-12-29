@@ -2,6 +2,7 @@ import { Link, createFileRoute } from '@tanstack/react-router'
 import { useEffect, useState } from 'react'
 
 import { Button } from '../../components/ui/button'
+import { Input } from '../../components/ui/input'
 import { fetchCart } from '../../lib/cart'
 import { useCart } from '../../lib/cart-store'
 import type { CartSummary } from '../../lib/cart-types'
@@ -97,30 +98,32 @@ function CartPage() {
                 </div>
                 <label className='flex items-center gap-2 text-sm text-[var(--sea-ink-soft)]'>
                   {t('product.qty')}
-                  <input
+                  <Input
                     type='number'
                     min={1}
                     max={Math.max(1, Math.min(99, line.stock))}
-                    value={line.quantity}
+                    value={String(line.quantity)}
                     onChange={(event) =>
                       setQuantity(
                         line.variantId,
                         Math.max(1, Math.trunc(Number(event.target.value) || 1)),
                       )
                     }
-                    className='w-16 rounded-lg border border-[var(--line)] bg-[var(--chip-bg)] px-2 py-1.5 text-[var(--sea-ink)]'
+                    className='w-16 px-2'
                   />
                 </label>
                 <span className='w-24 text-right font-semibold text-[var(--sea-ink)]'>
                   {formatMoney(line.lineTotalCents, summary.currency)}
                 </span>
-                <button
+                <Button
                   type='button'
+                  variant='link'
+                  size='xs'
                   onClick={() => removeItem(line.variantId)}
-                  className='cursor-pointer text-sm text-[var(--sea-ink-soft)] underline'
+                  className='h-auto p-0 text-[var(--sea-ink-soft)] underline'
                 >
                   {t('cart.remove')}
-                </button>
+                </Button>
               </li>
             ))}
           </ul>

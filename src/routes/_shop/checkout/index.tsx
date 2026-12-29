@@ -2,6 +2,7 @@ import { Link, createFileRoute } from '@tanstack/react-router'
 import { useEffect, useState } from 'react'
 
 import { Button } from '../../../components/ui/button'
+import { Input } from '../../../components/ui/input'
 import { fetchCart } from '../../../lib/cart'
 import { useCart } from '../../../lib/cart-store'
 import type { CartSummary } from '../../../lib/cart-types'
@@ -138,25 +139,27 @@ function CheckoutPage() {
                     ({t('checkout.discount')} −{formatMoney(coupon.discountCents, summary.currency)}
                     )
                   </span>
-                  <button
+                  <Button
                     type='button'
-                    className='cursor-pointer underline'
+                    variant='link'
+                    size='xs'
+                    className='h-auto p-0 underline'
                     onClick={() => {
                       setCoupon(null)
                       setCouponCode('')
                     }}
                   >
                     {t('checkout.removeCoupon')}
-                  </button>
+                  </Button>
                 </div>
               ) : (
                 <form className='mt-4 flex gap-2' onSubmit={onApplyCoupon}>
-                  <input
+                  <Input
                     aria-label={t('checkout.couponCode')}
                     placeholder={t('checkout.couponCode')}
                     value={couponCode}
                     onChange={(event) => setCouponCode(event.target.value)}
-                    className='flex-1 rounded-lg border border-[var(--line)] bg-[var(--chip-bg)] px-3 py-1.5 text-sm text-[var(--sea-ink)]'
+                    className='flex-1'
                   />
                   <Button type='submit' variant='outline' size='sm' disabled={applying}>
                     {applying ? t('checkout.applying') : t('checkout.apply')}

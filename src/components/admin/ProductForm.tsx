@@ -4,8 +4,11 @@ import { useState } from 'react'
 import { saveProduct } from '../../lib/admin-products'
 import type { AdminProductData, ProductCategoryOption, ProductInput } from '../../lib/product-input'
 import { Button } from '../ui/button'
+import { Checkbox } from '../ui/checkbox'
 import { Input } from '../ui/input'
 import { Label } from '../ui/label'
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '../ui/select'
+import { Textarea } from '../ui/textarea'
 
 type VariantRow = { id?: string; name: string; sku: string; price: string; stock: string }
 
@@ -159,27 +162,40 @@ export function ProductForm(props: {
       </Field>
       <div className='grid gap-4 sm:grid-cols-2'>
         <Field label='Category'>
-          <select
-            className='border-input h-8 w-full rounded-lg border bg-transparent px-2 text-sm'
+          <Select
+            items={categories.map((option) => ({ value: option.id, label: option.nameEn }))}
             value={categoryId}
-            onChange={(e) => setCategoryId(e.target.value)}
+            onValueChange={(value) => value && setCategoryId(value)}
           >
-            {categories.map((option) => (
-              <option key={option.id} value={option.id}>
-                {option.nameEn}
-              </option>
-            ))}
-          </select>
+            <SelectTrigger className='w-full'>
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              {categories.map((option) => (
+                <SelectItem key={option.id} value={option.id}>
+                  {option.nameEn}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
         </Field>
         <Field label='Status'>
-          <select
-            className='border-input h-8 w-full rounded-lg border bg-transparent px-2 text-sm'
+          <Select
+            items={[
+              { value: 'draft', label: 'Draft' },
+              { value: 'active', label: 'Active' },
+            ]}
             value={status}
-            onChange={(e) => setStatus(e.target.value as 'draft' | 'active')}
+            onValueChange={(value) => value && setStatus(value as 'draft' | 'active')}
           >
-            <option value='draft'>Draft</option>
-            <option value='active'>Active</option>
-          </select>
+            <SelectTrigger className='w-full'>
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value='draft'>Draft</SelectItem>
+              <SelectItem value='active'>Active</SelectItem>
+            </SelectContent>
+          </Select>
         </Field>
       </div>
       <div className='grid gap-4 sm:grid-cols-2'>
@@ -202,26 +218,26 @@ export function ProductForm(props: {
         </Field>
       </div>
       <label className='flex items-center gap-2 text-sm'>
-        <input type='checkbox' checked={featured} onChange={(e) => setFeatured(e.target.checked)} />
+        <Checkbox checked={featured} onCheckedChange={(checked) => setFeatured(checked === true)} />
         Featured on the home page
       </label>
       <Field label='Description (English)'>
-        <textarea
-          className='border-input min-h-24 w-full rounded-lg border bg-transparent px-2.5 py-1.5 text-sm outline-none'
+        <Textarea
+          className='min-h-24'
           value={descriptionEn}
           onChange={(e) => setDescriptionEn(e.target.value)}
         />
       </Field>
       <Field label='Description (中文)'>
-        <textarea
-          className='border-input min-h-24 w-full rounded-lg border bg-transparent px-2.5 py-1.5 text-sm outline-none'
+        <Textarea
+          className='min-h-24'
           value={descriptionZh}
           onChange={(e) => setDescriptionZh(e.target.value)}
         />
       </Field>
       <Field label='Image URLs (one per line)'>
-        <textarea
-          className='border-input min-h-24 w-full rounded-lg border bg-transparent px-2.5 py-1.5 font-mono text-sm outline-none'
+        <Textarea
+          className='min-h-24 font-mono'
           value={images}
           onChange={(e) => setImages(e.target.value)}
           placeholder='https://…/front.jpg'

@@ -2,6 +2,7 @@ import { Link, createFileRoute, useRouter } from '@tanstack/react-router'
 import { useState } from 'react'
 
 import { Button } from '../../components/ui/button'
+import { Input } from '../../components/ui/input'
 import { authClient } from '../../lib/auth-client'
 import { fetchMyOrders } from '../../lib/checkout'
 import { formatMoney } from '../../lib/format'
@@ -140,11 +141,7 @@ function ProfileNameForm({ initialName }: { initialName: string }) {
     <form onSubmit={saveName} className='mt-6 flex flex-wrap items-center gap-3'>
       <label className='flex items-center gap-2 text-sm'>
         {t('account.displayName')}
-        <input
-          value={name}
-          onChange={(event) => setName(event.target.value)}
-          className='rounded-lg border border-[var(--line)] bg-[var(--chip-bg)] px-3 py-1.5 text-[var(--sea-ink)]'
-        />
+        <Input value={name} onChange={(event) => setName(event.target.value)} className='w-auto' />
       </label>
       <Button type='submit' disabled={saving}>
         {saving ? t('account.saving') : t('account.save')}

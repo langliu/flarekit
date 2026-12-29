@@ -58,16 +58,18 @@ function Login() {
             {isSignIn ? t('login.signInTitle', { site: SITE_NAME }) : t('login.createTitle')}
           </CardTitle>
           <CardDescription>
-            <button
+            <Button
               type='button'
-              className='cursor-pointer underline'
+              variant='link'
+              size='xs'
+              className='h-auto p-0 underline'
               onClick={() => {
                 setMode(isSignIn ? 'sign-up' : 'sign-in')
                 setError(null)
               }}
             >
               {isSignIn ? t('login.signUp') : t('login.signInInstead')}
-            </button>
+            </Button>
             {isSignIn ? t('login.ifNew') : t('login.ifHave')}
           </CardDescription>
         </CardHeader>
