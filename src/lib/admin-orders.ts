@@ -1,9 +1,10 @@
 import { coupon, order, orderItem } from '@schema'
 import { createServerFn } from '@tanstack/react-start'
-import { and, asc, desc, eq, inArray, sql } from 'void/db'
+import { and, asc, desc, eq, inArray, like, or, sql } from 'void/db'
 import { db } from 'void/db'
 import { z } from 'zod'
 
+import { toCsv } from './csv'
 import { expireStaleOrders, restoreOrderStock } from './order-server'
 import { refundPaypalCapture } from './paypal'
 import { requireAdmin, withSession } from './session'
@@ -25,9 +26,28 @@ export const updateableStatuses = ORDER_STATUSES.filter((value) => value !== 're
 
 const PAID_STATUSES = ['paid', 'shipped', 'delivered'] as const
 
+const orderQuerySchema = z
+  .object({
+    status: z.enum(ORDER_STATUSES).optional(),
+    q: z.string().trim().max(100).optional(),
+  })
+  .optional()
+
+function orderFilters(data?: { status?: (typeof ORDER_STATUSES)[number]; q?: string }) {
+  const conditions = []
+  if (data?.status) conditions.push(eq(order.status, data.status))
+  const term = data?.q?.replace(/[%_]/g, '').trim()
+  if (term) {
+    const pattern = `%${term}%`
+    conditions.push(or(like(order.id, pattern), like(order.email, pattern)))
+  }
+  return conditions.length > 0 ? and(...conditions) : undefined
+}
+
 export const fetchAdminOrders = createServerFn({ method: 'GET' })
   .middleware([withSession])
-  .handler(async ({ context }) => {
+  .validator(orderQuerySchema)
+  .handler(async ({ data, context }) => {
     requireAdmin(context.session)
     await expireStaleOrders()
     const rows = await db
@@ -40,6 +60,7 @@ export const fetchAdminOrders = createServerFn({ method: 'GET' })
         createdAt: order.createdAt,
       })
       .from(order)
+      .where(orderFilters(data))
       .orderBy(desc(order.createdAt))
     const items = await db
       .select({ orderId: orderItem.orderId, quantity: orderItem.quantity })
@@ -50,6 +71,44 @@ export const fetchAdminOrders = createServerFn({ method: 'GET' })
         .filter((item) => item.orderId === row.id)
         .reduce((total, item) => total + item.quantity, 0),
     }))
+  })
+
+export const exportOrdersCsv = createServerFn({ method: 'GET' })
+  .middleware([withSession])
+  .validator(orderQuerySchema)
+  .handler(async ({ data, context }) => {
+    requireAdmin(context.session)
+    await expireStaleOrders()
+    const rows = await db
+      .select({
+        id: order.id,
+        createdAt: order.createdAt,
+        status: order.status,
+        email: order.email,
+        currency: order.currency,
+        subtotalCents: order.subtotalCents,
+        discountCents: order.discountCents,
+        totalCents: order.totalCents,
+        couponCode: order.couponCode,
+        trackingNumber: order.trackingNumber,
+      })
+      .from(order)
+      .where(orderFilters(data))
+      .orderBy(desc(order.createdAt))
+    const headers = [
+      'id',
+      'createdAt',
+      'status',
+      'email',
+      'currency',
+      'subtotalCents',
+      'discountCents',
+      'totalCents',
+      'couponCode',
+      'trackingNumber',
+    ]
+    const csv = toCsv(headers, rows as unknown as Record<string, string | number | null>[])
+    return { csv, filename: `orders-${new Date().toISOString().slice(0, 10)}.csv` }
   })
 
 export const fetchAdminOrder = createServerFn({ method: 'GET' })
