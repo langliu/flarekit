@@ -2,6 +2,7 @@ import { Link, createFileRoute, notFound, useRouter } from '@tanstack/react-rout
 import { useState } from 'react'
 
 import { Button } from '../../../components/ui/button'
+import { Input } from '../../../components/ui/input'
 import {
   Select,
   SelectContent,
@@ -17,7 +18,12 @@ import {
   TableHead,
   TableCell,
 } from '../../../components/ui/table'
-import { ORDER_STATUSES, fetchAdminOrder, updateOrderStatus } from '../../../lib/admin-orders'
+import {
+  ORDER_STATUSES,
+  fetchAdminOrder,
+  refundOrder,
+  updateOrderStatus,
+} from '../../../lib/admin-orders'
 import { formatMoney } from '../../../lib/format'
 import { SITE_NAME } from '../../../lib/site'
 
@@ -39,19 +45,44 @@ function AdminOrderDetail() {
   const order = Route.useLoaderData()
   const router = useRouter()
   const [status, setStatus] = useState<OrderStatus>(order.status)
+  const [trackingNumber, setTrackingNumber] = useState(order.trackingNumber ?? '')
   const [saving, setSaving] = useState(false)
+  const [refunding, setRefunding] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  const canRefund = ['paid', 'shipped', 'delivered'].includes(order.status)
+
+  const errorMessage = (cause: unknown, fallback: string) =>
+    cause instanceof Error ? cause.message : fallback
 
   async function saveStatus() {
     setSaving(true)
     setError(null)
     try {
-      await updateOrderStatus({ data: { id: order.id, status } })
+      await updateOrderStatus({ data: { id: order.id, status, trackingNumber } })
       await router.invalidate()
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : 'Could not update status.')
+      setError(errorMessage(cause, 'Could not update status.'))
     } finally {
       setSaving(false)
+    }
+  }
+
+  async function onRefund() {
+    if (
+      !window.confirm(
+        'Refund this order through PayPal and return the items to stock? This cannot be undone.',
+      )
+    )
+      return
+    setRefunding(true)
+    setError(null)
+    try {
+      await refundOrder({ data: { id: order.id } })
+      await router.invalidate()
+    } catch (cause) {
+      setError(errorMessage(cause, 'Could not refund the order.'))
+    } finally {
+      setRefunding(false)
     }
   }
 
@@ -92,6 +123,18 @@ function AdminOrderDetail() {
           <dt className='w-28 shrink-0 text-[var(--sea-ink-soft)]'>Shipping</dt>
           <dd className='m-0 whitespace-pre-line'>{order.shippingAddress ?? '—'}</dd>
         </div>
+        {order.shippedAt && (
+          <div className='flex gap-3'>
+            <dt className='w-28 text-[var(--sea-ink-soft)]'>Shipped</dt>
+            <dd className='m-0'>{new Date(order.shippedAt).toLocaleString()}</dd>
+          </div>
+        )}
+        {order.refundedAt && (
+          <div className='flex gap-3'>
+            <dt className='w-28 text-[var(--sea-ink-soft)]'>Refunded</dt>
+            <dd className='m-0'>{new Date(order.refundedAt).toLocaleString()}</dd>
+          </div>
+        )}
       </dl>
 
       <Table className='mt-8 w-full max-w-xl border-collapse text-sm'>
@@ -126,7 +169,13 @@ function AdminOrderDetail() {
           ))}
         </TableBody>
       </Table>
-      <p className='mt-4 text-right font-semibold'>
+      <p className='mt-4 text-right text-sm text-[var(--sea-ink-soft)]'>
+        Subtotal: {formatMoney(order.subtotalCents, order.currency)} · Discount:{' '}
+        {formatMoney(order.discountCents, order.currency)} · Shipping:{' '}
+        {formatMoney(order.shippingCents, order.currency)} · Tax:{' '}
+        {formatMoney(order.taxCents, order.currency)}
+      </p>
+      <p className='mt-1 text-right font-semibold'>
         Total: {formatMoney(order.totalCents, order.currency)}
       </p>
 
@@ -150,9 +199,23 @@ function AdminOrderDetail() {
             </SelectContent>
           </Select>
         </label>
+        <label className='flex items-center gap-2 text-sm'>
+          Tracking
+          <Input
+            value={trackingNumber}
+            onChange={(event) => setTrackingNumber(event.target.value)}
+            placeholder='Tracking number'
+            className='w-48'
+          />
+        </label>
         <Button type='button' disabled={saving} onClick={saveStatus}>
           {saving ? 'Saving…' : 'Save status'}
         </Button>
+        {canRefund && (
+          <Button type='button' variant='destructive' disabled={refunding} onClick={onRefund}>
+            {refunding ? 'Refunding…' : 'Refund via PayPal'}
+          </Button>
+        )}
         {error && <span className='text-destructive text-sm'>{error}</span>}
       </div>
     </section>

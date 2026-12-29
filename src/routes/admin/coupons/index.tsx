@@ -41,6 +41,8 @@ function AdminCoupons() {
   const [type, setType] = useState<'percent' | 'fixed'>('percent')
   const [value, setValue] = useState('')
   const [minSubtotal, setMinSubtotal] = useState('0')
+  const [maxUses, setMaxUses] = useState('')
+  const [maxUsesPerUser, setMaxUsesPerUser] = useState('')
   const [expires, setExpires] = useState('')
   const [pending, setPending] = useState(false)
   const [error, setError] = useState<string | null>(null)
@@ -57,6 +59,17 @@ function AdminCoupons() {
       setError('Minimum subtotal must be zero or positive.')
       return
     }
+    const parseLimit = (raw: string) => {
+      if (!raw.trim()) return null
+      const parsed = Number(raw)
+      return Number.isInteger(parsed) && parsed > 0 ? parsed : NaN
+    }
+    const maxUsesValue = parseLimit(maxUses)
+    const maxPerUserValue = parseLimit(maxUsesPerUser)
+    if (Number.isNaN(maxUsesValue) || Number.isNaN(maxPerUserValue)) {
+      setError('Usage limits must be positive whole numbers.')
+      return
+    }
     setPending(true)
     setError(null)
     try {
@@ -66,12 +79,16 @@ function AdminCoupons() {
           type,
           value: numericValue,
           minSubtotalCents,
+          maxUses: maxUsesValue,
+          maxUsesPerUser: maxPerUserValue,
           expiresAt: expires ? new Date(`${expires}T23:59:59.999Z`).toISOString() : null,
         },
       })
       setCode('')
       setValue('')
       setMinSubtotal('0')
+      setMaxUses('')
+      setMaxUsesPerUser('')
       setExpires('')
       await router.invalidate()
     } catch (cause) {
@@ -149,6 +166,26 @@ function AdminCoupons() {
           />
         </div>
         <div className='grid gap-1'>
+          <Label htmlFor='coupon-max-uses'>Total uses (optional)</Label>
+          <Input
+            id='coupon-max-uses'
+            value={maxUses}
+            onChange={(event) => setMaxUses(event.target.value)}
+            inputMode='numeric'
+            placeholder='Unlimited'
+          />
+        </div>
+        <div className='grid gap-1'>
+          <Label htmlFor='coupon-max-per-user'>Uses per customer (optional)</Label>
+          <Input
+            id='coupon-max-per-user'
+            value={maxUsesPerUser}
+            onChange={(event) => setMaxUsesPerUser(event.target.value)}
+            inputMode='numeric'
+            placeholder='Unlimited'
+          />
+        </div>
+        <div className='grid gap-1'>
           <Label htmlFor='coupon-expires'>Expires (optional)</Label>
           <Input
             id='coupon-expires'
@@ -176,6 +213,7 @@ function AdminCoupons() {
             <TableHead className='py-2 font-medium'>Discount</TableHead>
             <TableHead className='py-2 font-medium'>Min subtotal</TableHead>
             <TableHead className='py-2 font-medium'>Expires</TableHead>
+            <TableHead className='py-2 font-medium'>Used</TableHead>
             <TableHead className='py-2 font-medium'>Active</TableHead>
             <TableHead className='py-2 font-medium'> </TableHead>
           </TableRow>
@@ -190,6 +228,11 @@ function AdminCoupons() {
               <TableCell className='py-2'>{formatUsd(item.minSubtotalCents)}</TableCell>
               <TableCell className='py-2'>
                 {item.expiresAt ? new Date(item.expiresAt).toLocaleDateString() : '—'}
+              </TableCell>
+              <TableCell className='py-2'>
+                {item.usageCount}
+                {item.maxUses !== null ? ` / ${item.maxUses}` : ''}
+                {item.maxUsesPerUser !== null ? ` (${item.maxUsesPerUser}/customer)` : ''}
               </TableCell>
               <TableCell className='py-2'>
                 <Button

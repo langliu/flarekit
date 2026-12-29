@@ -2,7 +2,11 @@ import { Link, createFileRoute } from '@tanstack/react-router'
 import { useEffect, useState } from 'react'
 
 import { Button } from '../../../components/ui/button'
+import { Checkbox } from '../../../components/ui/checkbox'
 import { Input } from '../../../components/ui/input'
+import { Label } from '../../../components/ui/label'
+import { EMPTY_ADDRESS, type AddressFields } from '../../../lib/address'
+import { fetchAddresses } from '../../../lib/addresses'
 import { fetchCart } from '../../../lib/cart'
 import { useCart } from '../../../lib/cart-store'
 import type { CartSummary } from '../../../lib/cart-types'
@@ -11,6 +15,7 @@ import { applyCoupon } from '../../../lib/coupons'
 import { formatMoney } from '../../../lib/format'
 import { useT } from '../../../lib/prefs-context'
 import { SITE_NAME } from '../../../lib/site'
+import { computeOrderTotals } from '../../../lib/totals'
 
 type AppliedCoupon = Awaited<ReturnType<typeof applyCoupon>>
 
@@ -30,6 +35,39 @@ function CheckoutPage() {
   const [couponCode, setCouponCode] = useState('')
   const [couponError, setCouponError] = useState<string | null>(null)
   const [applying, setApplying] = useState(false)
+  const [email, setEmail] = useState(session?.user.email ?? '')
+  const [address, setAddress] = useState<AddressFields>(EMPTY_ADDRESS)
+  const [saveAddress, setSaveAddress] = useState(true)
+
+  useEffect(() => {
+    if (!session) return
+    let cancelled = false
+    fetchAddresses()
+      .then((list) => {
+        if (cancelled) return
+        const preferred = list.find((item) => item.isDefault) ?? list[0]
+        if (preferred) {
+          setAddress({
+            fullName: preferred.fullName,
+            line1: preferred.line1,
+            line2: preferred.line2,
+            city: preferred.city,
+            region: preferred.region,
+            postalCode: preferred.postalCode,
+            country: preferred.country,
+          })
+        } else {
+          setAddress((current) => ({
+            ...current,
+            fullName: current.fullName || (session.user.name ?? ''),
+          }))
+        }
+      })
+      .catch(() => {})
+    return () => {
+      cancelled = true
+    }
+  }, [session])
 
   useEffect(() => {
     if (!loaded || items.length === 0) return
@@ -68,11 +106,22 @@ function CheckoutPage() {
   }
 
   async function payWithPaypal() {
+    if (!summary) return
+    if (!session && !email.trim()) {
+      setError(t('checkout.emailRequired'))
+      return
+    }
     setSubmitting(true)
     setError(null)
     try {
       const result = await createPaypalCheckout({
-        data: { items, couponCode: coupon?.code },
+        data: {
+          items,
+          couponCode: coupon?.code,
+          shippingAddress: address,
+          email: session ? undefined : email.trim(),
+          saveAddress: session ? saveAddress : undefined,
+        },
       })
       window.location.href = result.approveUrl
     } catch (cause) {
@@ -96,106 +145,212 @@ function CheckoutPage() {
     )
   }
 
-  const totalCents = coupon?.totalCents ?? summary?.subtotalCents ?? 0
+  const totals = summary
+    ? computeOrderTotals({
+        subtotalCents: summary.subtotalCents,
+        discountCents: coupon?.discountCents ?? 0,
+        shippingCents: summary.shippingCents,
+        taxRatePercent: summary.taxRatePercent,
+      })
+    : null
+
+  const setField = (field: keyof AddressFields) => (event: React.ChangeEvent<HTMLInputElement>) =>
+    setAddress((current) => ({ ...current, [field]: event.target.value }))
 
   return (
     <section className='page-wrap max-w-2xl px-4 py-10'>
       <h1 className='m-0 text-2xl font-bold tracking-tight'>{t('checkout.title')}</h1>
 
-      {!session ? (
-        <p className='mt-4 text-[var(--sea-ink-soft)]'>
+      {!session && (
+        <p className='mt-4 text-sm text-[var(--sea-ink-soft)]'>
+          {t('checkout.guestHint')}{' '}
           <Link to='/login' search={{ redirect: '/checkout' }} className='underline'>
             {t('checkout.signIn')}
-          </Link>{' '}
-          {t('checkout.signInPrompt')}
+          </Link>
         </p>
-      ) : (
+      )}
+
+      {!summary && !error && (
+        <p className='mt-4 text-[var(--sea-ink-soft)]'>{t('checkout.loading')}</p>
+      )}
+      {summary && totals && (
         <>
-          {!summary && !error && (
-            <p className='mt-4 text-[var(--sea-ink-soft)]'>{t('checkout.loading')}</p>
+          <ul className='mt-6 grid gap-3'>
+            {summary.lines.map((line) => (
+              <li
+                key={line.variantId}
+                className='flex items-center justify-between gap-4 rounded-xl border border-[var(--line)] px-4 py-3'
+              >
+                <span>
+                  {line.productName} — {line.variantName} × {line.quantity}
+                </span>
+                <span className='font-semibold'>
+                  {formatMoney(line.lineTotalCents, summary.currency)}
+                </span>
+              </li>
+            ))}
+          </ul>
+
+          {!session && (
+            <div className='mt-6 grid gap-1'>
+              <Label htmlFor='checkout-email'>{t('checkout.email')}</Label>
+              <Input
+                id='checkout-email'
+                type='email'
+                value={email}
+                onChange={(event) => setEmail(event.target.value)}
+                autoComplete='email'
+              />
+            </div>
           )}
-          {summary && (
-            <>
-              <ul className='mt-6 grid gap-3'>
-                {summary.lines.map((line) => (
-                  <li
-                    key={line.variantId}
-                    className='flex items-center justify-between gap-4 rounded-xl border border-[var(--line)] px-4 py-3'
-                  >
-                    <span>
-                      {line.productName} — {line.variantName} × {line.quantity}
-                    </span>
-                    <span className='font-semibold'>
-                      {formatMoney(line.lineTotalCents, summary.currency)}
-                    </span>
-                  </li>
-                ))}
-              </ul>
 
-              {coupon ? (
-                <div className='mt-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[var(--line)] px-4 py-3 text-sm'>
-                  <span>
-                    {t('checkout.couponCode')}: <strong className='font-mono'>{coupon.code}</strong>{' '}
-                    ({t('checkout.discount')} −{formatMoney(coupon.discountCents, summary.currency)}
-                    )
-                  </span>
-                  <Button
-                    type='button'
-                    variant='link'
-                    size='xs'
-                    className='h-auto p-0 underline'
-                    onClick={() => {
-                      setCoupon(null)
-                      setCouponCode('')
-                    }}
-                  >
-                    {t('checkout.removeCoupon')}
-                  </Button>
-                </div>
-              ) : (
-                <form className='mt-4 flex gap-2' onSubmit={onApplyCoupon}>
-                  <Input
-                    aria-label={t('checkout.couponCode')}
-                    placeholder={t('checkout.couponCode')}
-                    value={couponCode}
-                    onChange={(event) => setCouponCode(event.target.value)}
-                    className='flex-1'
-                  />
-                  <Button type='submit' variant='outline' size='sm' disabled={applying}>
-                    {applying ? t('checkout.applying') : t('checkout.apply')}
-                  </Button>
-                </form>
-              )}
-              {couponError && <p className='text-destructive mt-2 text-sm'>{couponError}</p>}
-
-              <dl className='mt-6 grid gap-1 text-sm'>
-                <div className='flex justify-between'>
-                  <dt>{t('checkout.subtotal')}</dt>
-                  <dd className='m-0'>{formatMoney(summary.subtotalCents, summary.currency)}</dd>
-                </div>
-                {coupon && coupon.discountCents > 0 && (
-                  <div className='flex justify-between'>
-                    <dt>{t('checkout.discount')}</dt>
-                    <dd className='m-0'>−{formatMoney(coupon.discountCents, summary.currency)}</dd>
-                  </div>
-                )}
-                <div className='mt-1 flex justify-between text-lg font-semibold'>
-                  <dt>{t('checkout.total')}</dt>
-                  <dd className='m-0'>{formatMoney(totalCents, summary.currency)}</dd>
-                </div>
-              </dl>
-
-              <div className='mt-6 flex justify-end'>
-                <Button
-                  type='button'
-                  disabled={submitting || summary.lines.length === 0}
-                  onClick={payWithPaypal}
-                >
-                  {submitting ? t('checkout.redirecting') : t('checkout.payWithPaypal')}
-                </Button>
+          <fieldset className='mt-6 grid gap-3'>
+            <legend className='mb-1 text-lg font-semibold'>{t('checkout.shipTo')}</legend>
+            <div className='grid gap-1'>
+              <Label htmlFor='addr-name'>{t('checkout.fullName')}</Label>
+              <Input
+                id='addr-name'
+                value={address.fullName}
+                onChange={setField('fullName')}
+                autoComplete='name'
+              />
+            </div>
+            <div className='grid gap-1'>
+              <Label htmlFor='addr-line1'>{t('checkout.address1')}</Label>
+              <Input
+                id='addr-line1'
+                value={address.line1}
+                onChange={setField('line1')}
+                autoComplete='address-line1'
+              />
+            </div>
+            <div className='grid gap-1'>
+              <Label htmlFor='addr-line2'>{t('checkout.address2')}</Label>
+              <Input
+                id='addr-line2'
+                value={address.line2}
+                onChange={setField('line2')}
+                autoComplete='address-line2'
+              />
+            </div>
+            <div className='grid gap-3 sm:grid-cols-2'>
+              <div className='grid gap-1'>
+                <Label htmlFor='addr-city'>{t('checkout.city')}</Label>
+                <Input
+                  id='addr-city'
+                  value={address.city}
+                  onChange={setField('city')}
+                  autoComplete='address-level2'
+                />
               </div>
-            </>
+              <div className='grid gap-1'>
+                <Label htmlFor='addr-region'>{t('checkout.region')}</Label>
+                <Input
+                  id='addr-region'
+                  value={address.region}
+                  onChange={setField('region')}
+                  autoComplete='address-level1'
+                />
+              </div>
+              <div className='grid gap-1'>
+                <Label htmlFor='addr-postal'>{t('checkout.postalCode')}</Label>
+                <Input
+                  id='addr-postal'
+                  value={address.postalCode}
+                  onChange={setField('postalCode')}
+                  autoComplete='postal-code'
+                />
+              </div>
+              <div className='grid gap-1'>
+                <Label htmlFor='addr-country'>{t('checkout.country')}</Label>
+                <Input
+                  id='addr-country'
+                  value={address.country}
+                  onChange={setField('country')}
+                  autoComplete='country-name'
+                />
+              </div>
+            </div>
+            {session && (
+              <label className='flex items-center gap-2 text-sm'>
+                <Checkbox
+                  checked={saveAddress}
+                  onCheckedChange={(next) => setSaveAddress(next === true)}
+                />
+                {t('checkout.saveAddress')}
+              </label>
+            )}
+          </fieldset>
+
+          {coupon ? (
+            <div className='mt-6 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[var(--line)] px-4 py-3 text-sm'>
+              <span>
+                {t('checkout.couponCode')}: <strong className='font-mono'>{coupon.code}</strong> (
+                {t('checkout.discount')} −{formatMoney(coupon.discountCents, summary.currency)})
+              </span>
+              <Button
+                type='button'
+                variant='link'
+                size='xs'
+                className='h-auto p-0 underline'
+                onClick={() => {
+                  setCoupon(null)
+                  setCouponCode('')
+                }}
+              >
+                {t('checkout.removeCoupon')}
+              </Button>
+            </div>
+          ) : (
+            <form className='mt-4 flex gap-2' onSubmit={onApplyCoupon}>
+              <Input
+                aria-label={t('checkout.couponCode')}
+                placeholder={t('checkout.couponCode')}
+                value={couponCode}
+                onChange={(event) => setCouponCode(event.target.value)}
+                className='flex-1'
+              />
+              <Button type='submit' variant='outline' size='sm' disabled={applying}>
+                {applying ? t('checkout.applying') : t('checkout.apply')}
+              </Button>
+            </form>
           )}
+          {couponError && <p className='text-destructive mt-2 text-sm'>{couponError}</p>}
+
+          <dl className='mt-6 grid gap-1 text-sm'>
+            <div className='flex justify-between'>
+              <dt>{t('checkout.subtotal')}</dt>
+              <dd className='m-0'>{formatMoney(totals.subtotalCents, summary.currency)}</dd>
+            </div>
+            {totals.discountCents > 0 && (
+              <div className='flex justify-between'>
+                <dt>{t('checkout.discount')}</dt>
+                <dd className='m-0'>−{formatMoney(totals.discountCents, summary.currency)}</dd>
+              </div>
+            )}
+            <div className='flex justify-between'>
+              <dt>{t('checkout.shipping')}</dt>
+              <dd className='m-0'>{formatMoney(totals.shippingCents, summary.currency)}</dd>
+            </div>
+            <div className='flex justify-between'>
+              <dt>{t('checkout.tax')}</dt>
+              <dd className='m-0'>{formatMoney(totals.taxCents, summary.currency)}</dd>
+            </div>
+            <div className='mt-1 flex justify-between text-lg font-semibold'>
+              <dt>{t('checkout.total')}</dt>
+              <dd className='m-0'>{formatMoney(totals.totalCents, summary.currency)}</dd>
+            </div>
+          </dl>
+
+          <div className='mt-6 flex justify-end'>
+            <Button
+              type='button'
+              disabled={submitting || summary.lines.length === 0}
+              onClick={payWithPaypal}
+            >
+              {submitting ? t('checkout.redirecting') : t('checkout.payWithPaypal')}
+            </Button>
+          </div>
         </>
       )}
 

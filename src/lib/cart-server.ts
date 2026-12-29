@@ -14,6 +14,8 @@ export async function resolveCart(items: CartItem[], prefs: ServerPrefs): Promis
       currency: prefs.currency,
       subtotalCents: 0,
       subtotalBaseCents: 0,
+      shippingCents: 0,
+      taxRatePercent: prefs.taxRatePercent,
       itemCount: 0,
     }
   }
@@ -77,6 +79,9 @@ export async function resolveCart(items: CartItem[], prefs: ServerPrefs): Promis
     currency: prefs.currency,
     subtotalCents,
     subtotalBaseCents,
+    shippingCents:
+      lines.length > 0 ? convertCents(prefs.flatShippingUsdCents, prefs.currency, prefs.rates) : 0,
+    taxRatePercent: prefs.taxRatePercent,
     itemCount: lines.reduce((total, line) => total + line.quantity, 0),
   }
 }

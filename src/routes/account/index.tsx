@@ -37,6 +37,12 @@ function AccountHome() {
 
       <ProfileNameForm initialName={session.user.name} />
 
+      <p className='mt-4'>
+        <Link to='/account/addresses' className='underline'>
+          {t('addresses.title')}
+        </Link>
+      </p>
+
       <h2 className='mt-10 text-xl font-bold tracking-tight'>{t('account.orders')}</h2>
       {orders.length === 0 ? (
         <p className='mt-3 text-[var(--sea-ink-soft)]'>

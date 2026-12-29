@@ -163,3 +163,107 @@ export async function capturePaypalOrder(paypalOrderId: string): Promise<PaypalC
     shippingAddress: formatShipping(unit?.shipping),
   }
 }
+
+export async function getPaypalOrder(paypalOrderId: string): Promise<PaypalCaptureResult> {
+  const config = paypalConfig()
+  const accessToken = await getAccessToken(config)
+  const response = await fetch(
+    `${config.apiBase}/v2/checkout/orders/${encodeURIComponent(paypalOrderId)}`,
+    {
+      method: 'GET',
+      headers: { Authorization: `Bearer ${accessToken}` },
+    },
+  )
+  const payload = (await readJson(response)) as PaypalCapture & PaypalError
+  if (!response.ok) {
+    throw new Error(
+      `PayPal could not read the order: ${errorMessage(payload, response.statusText)}`,
+    )
+  }
+  const unit = payload.purchase_units?.[0]
+  const capture = unit?.payments?.captures?.[0]
+  return {
+    status: typeof payload.status === 'string' ? payload.status : 'UNKNOWN',
+    captureId: typeof capture?.id === 'string' ? capture.id : null,
+    email: typeof payload.payer?.email_address === 'string' ? payload.payer.email_address : null,
+    shippingAddress: formatShipping(unit?.shipping),
+  }
+}
+
+export async function refundPaypalCapture(
+  captureId: string,
+  amount?: { value: string; currencyCode: string },
+): Promise<{ status: string; refundId: string | null }> {
+  const config = paypalConfig()
+  const accessToken = await getAccessToken(config)
+  const response = await fetch(
+    `${config.apiBase}/v2/payments/captures/${encodeURIComponent(captureId)}/refund`,
+    {
+      method: 'POST',
+      headers: {
+        Authorization: `Bearer ${accessToken}`,
+        'content-type': 'application/json',
+      },
+      body: JSON.stringify(
+        amount ? { amount: { currency_code: amount.currencyCode, value: amount.value } } : {},
+      ),
+    },
+  )
+  const payload = (await readJson(response)) as {
+    id?: string
+    status?: string
+  } & PaypalError
+  if (!response.ok) {
+    throw new Error(
+      `PayPal could not refund the payment: ${errorMessage(payload, response.statusText)}`,
+    )
+  }
+  return {
+    status: payload.status ?? 'UNKNOWN',
+    refundId: typeof payload.id === 'string' ? payload.id : null,
+  }
+}
+
+export type PaypalWebhookHeaders = {
+  authAlgo: string | null
+  certUrl: string | null
+  transmissionId: string | null
+  transmissionSig: string | null
+  transmissionTime: string | null
+}
+
+export async function verifyPaypalWebhook(
+  headers: PaypalWebhookHeaders,
+  event: unknown,
+): Promise<boolean> {
+  const webhookId = env.PAYPAL_WEBHOOK_ID
+  if (!webhookId) {
+    throw new Error('PayPal webhooks are not configured. Set PAYPAL_WEBHOOK_ID in .env.')
+  }
+  if (
+    !headers.authAlgo ||
+    !headers.certUrl ||
+    !headers.transmissionId ||
+    !headers.transmissionSig ||
+    !headers.transmissionTime
+  ) {
+    return false
+  }
+  const config = paypalConfig()
+  const accessToken = await getAccessToken(config)
+  const response = await fetch(`${config.apiBase}/v1/notifications/verify-webhook-signature`, {
+    method: 'POST',
+    headers: { Authorization: `Bearer ${accessToken}`, 'content-type': 'application/json' },
+    body: JSON.stringify({
+      auth_algo: headers.authAlgo,
+      cert_url: headers.certUrl,
+      transmission_id: headers.transmissionId,
+      transmission_sig: headers.transmissionSig,
+      transmission_time: headers.transmissionTime,
+      webhook_id: webhookId,
+      webhook_event: event,
+    }),
+  })
+  const payload = (await readJson(response)) as { verification_status?: string }
+  return response.ok && payload.verification_status === 'SUCCESS'
+}

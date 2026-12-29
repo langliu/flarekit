@@ -17,6 +17,8 @@ export const couponInputSchema = z
     type: z.enum(['percent', 'fixed']),
     value: z.number().int().positive(),
     minSubtotalCents: z.number().int().min(0),
+    maxUses: z.number().int().positive().nullable().default(null),
+    maxUsesPerUser: z.number().int().positive().nullable().default(null),
     expiresAt: z.string().nullable(),
   })
   .refine((input) => input.type !== 'percent' || input.value <= 100, {
@@ -49,6 +51,9 @@ export const createCoupon = createServerFn({ method: 'POST' })
       value: data.value,
       minSubtotalCents: data.minSubtotalCents,
       active: true,
+      usageCount: 0,
+      maxUses: data.maxUses,
+      maxUsesPerUser: data.maxUsesPerUser,
       expiresAt: data.expiresAt,
       createdAt: new Date().toISOString(),
     })

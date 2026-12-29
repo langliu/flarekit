@@ -113,20 +113,27 @@ export const order = sqliteTable('order', {
   userId: text('user_id').references(() => user.id, { onDelete: 'set null' }),
   email: text('email'),
   status: text('status', {
-    enum: ['pending', 'paid', 'shipped', 'delivered', 'cancelled', 'failed'],
+    enum: ['pending', 'paid', 'shipped', 'delivered', 'cancelled', 'failed', 'refunded'],
   })
     .notNull()
     .default('pending'),
   currency: text('currency').notNull().default('USD'),
   subtotalCents: integer('subtotal_cents').notNull(),
   discountCents: integer('discount_cents').notNull().default(0),
+  shippingCents: integer('shipping_cents').notNull().default(0),
+  taxCents: integer('tax_cents').notNull().default(0),
   couponCode: text('coupon_code'),
   totalCents: integer('total_cents').notNull(),
   paypalOrderId: text('paypal_order_id').unique(),
   paypalCaptureId: text('paypal_capture_id'),
   shippingAddress: text('shipping_address'),
+  trackingNumber: text('tracking_number'),
+  // Pending orders reserve stock until this time (ISO string).
+  expiresAt: text('expires_at'),
   createdAt: text('created_at').notNull(),
   paidAt: text('paid_at'),
+  shippedAt: text('shipped_at'),
+  refundedAt: text('refunded_at'),
 })
 
 export const orderItem = sqliteTable('order_item', {
@@ -153,6 +160,10 @@ export const coupon = sqliteTable('coupon', {
   minSubtotalCents: integer('min_subtotal_cents').notNull().default(0),
   active: integer('active', { mode: 'boolean' }).notNull().default(true),
   expiresAt: text('expires_at'),
+  usageCount: integer('usage_count').notNull().default(0),
+  // null = unlimited
+  maxUses: integer('max_uses'),
+  maxUsesPerUser: integer('max_uses_per_user'),
   createdAt: text('created_at').notNull(),
 })
 
@@ -170,4 +181,34 @@ export const page = sqliteTable('page', {
 export const setting = sqliteTable('setting', {
   key: text('key').primaryKey(),
   value: text('value').notNull(),
+})
+
+export const address = sqliteTable('address', {
+  id: text('id').primaryKey(),
+  userId: text('user_id')
+    .notNull()
+    .references(() => user.id, { onDelete: 'cascade' }),
+  label: text('label').notNull().default(''),
+  fullName: text('full_name').notNull(),
+  line1: text('line1').notNull(),
+  line2: text('line2').notNull().default(''),
+  city: text('city').notNull(),
+  region: text('region').notNull().default(''),
+  postalCode: text('postal_code').notNull().default(''),
+  country: text('country').notNull(),
+  isDefault: integer('is_default', { mode: 'boolean' }).notNull().default(false),
+  createdAt: text('created_at').notNull(),
+})
+
+export const review = sqliteTable('review', {
+  id: text('id').primaryKey(),
+  productId: text('product_id')
+    .notNull()
+    .references(() => product.id, { onDelete: 'cascade' }),
+  userId: text('user_id').references(() => user.id, { onDelete: 'set null' }),
+  authorName: text('author_name').notNull(),
+  rating: integer('rating').notNull(),
+  body: text('body').notNull(),
+  approved: integer('approved', { mode: 'boolean' }).notNull().default(false),
+  createdAt: text('created_at').notNull(),
 })

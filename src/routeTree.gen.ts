@@ -16,6 +16,7 @@ import { Route as LoginRouteImport } from './routes/login'
 import { Route as ShopIndexRouteImport } from './routes/_shop/index'
 import { Route as ShopCartRouteImport } from './routes/_shop/cart'
 import { Route as AccountIndexRouteImport } from './routes/account/index'
+import { Route as AccountAddressesRouteImport } from './routes/account/addresses'
 import { Route as AdminIndexRouteImport } from './routes/admin/index'
 import { Route as ShopCheckoutIndexRouteImport } from './routes/_shop/checkout/index'
 import { Route as ShopCheckoutSuccessRouteImport } from './routes/_shop/checkout/success'
@@ -34,6 +35,7 @@ import { Route as AdminProductsIdRouteImport } from './routes/admin/products/$id
 import { Route as AdminProductsNewRouteImport } from './routes/admin/products/new'
 import { Route as AdminSettingsIndexRouteImport } from './routes/admin/settings/index'
 import { Route as ApiAuthSplatRouteImport } from './routes/api/auth/$'
+import { Route as ApiPaypalWebhookRouteImport } from './routes/api/paypal/webhook'
 
 const ShopRoute = ShopRouteImport.update({
   id: '/_shop',
@@ -67,6 +69,11 @@ const ShopCartRoute = ShopCartRouteImport.update({
 const AccountIndexRoute = AccountIndexRouteImport.update({
   id: '/',
   path: '/',
+  getParentRoute: () => AccountRoute,
+} as any)
+const AccountAddressesRoute = AccountAddressesRouteImport.update({
+  id: '/addresses',
+  path: '/addresses',
   getParentRoute: () => AccountRoute,
 } as any)
 const AdminIndexRoute = AdminIndexRouteImport.update({
@@ -159,6 +166,11 @@ const ApiAuthSplatRoute = ApiAuthSplatRouteImport.update({
   path: '/api/auth/$',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiPaypalWebhookRoute = ApiPaypalWebhookRouteImport.update({
+  id: '/api/paypal/webhook',
+  path: '/api/paypal/webhook',
+  getParentRoute: () => rootRouteImport,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof ShopIndexRoute
@@ -166,6 +178,7 @@ export interface FileRoutesByFullPath {
   '/admin': typeof AdminRouteWithChildren
   '/login': typeof LoginRoute
   '/cart': typeof ShopCartRoute
+  '/account/addresses': typeof AccountAddressesRoute
   '/account/': typeof AccountIndexRoute
   '/admin/': typeof AdminIndexRoute
   '/checkout/success': typeof ShopCheckoutSuccessRoute
@@ -178,6 +191,7 @@ export interface FileRoutesByFullPath {
   '/admin/products/$id': typeof AdminProductsIdRoute
   '/admin/products/new': typeof AdminProductsNewRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
+  '/api/paypal/webhook': typeof ApiPaypalWebhookRoute
   '/checkout/': typeof ShopCheckoutIndexRoute
   '/products/': typeof ShopProductsIndexRoute
   '/admin/coupons/': typeof AdminCouponsIndexRoute
@@ -189,6 +203,7 @@ export interface FileRoutesByFullPath {
 export interface FileRoutesByTo {
   '/login': typeof LoginRoute
   '/cart': typeof ShopCartRoute
+  '/account/addresses': typeof AccountAddressesRoute
   '/': typeof ShopIndexRoute
   '/account': typeof AccountIndexRoute
   '/admin': typeof AdminIndexRoute
@@ -202,6 +217,7 @@ export interface FileRoutesByTo {
   '/admin/products/$id': typeof AdminProductsIdRoute
   '/admin/products/new': typeof AdminProductsNewRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
+  '/api/paypal/webhook': typeof ApiPaypalWebhookRoute
   '/checkout': typeof ShopCheckoutIndexRoute
   '/products': typeof ShopProductsIndexRoute
   '/admin/coupons': typeof AdminCouponsIndexRoute
@@ -217,6 +233,7 @@ export interface FileRoutesById {
   '/admin': typeof AdminRouteWithChildren
   '/login': typeof LoginRoute
   '/_shop/cart': typeof ShopCartRoute
+  '/account/addresses': typeof AccountAddressesRoute
   '/_shop/': typeof ShopIndexRoute
   '/account/': typeof AccountIndexRoute
   '/admin/': typeof AdminIndexRoute
@@ -230,6 +247,7 @@ export interface FileRoutesById {
   '/admin/products/$id': typeof AdminProductsIdRoute
   '/admin/products/new': typeof AdminProductsNewRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
+  '/api/paypal/webhook': typeof ApiPaypalWebhookRoute
   '/_shop/checkout/': typeof ShopCheckoutIndexRoute
   '/_shop/products/': typeof ShopProductsIndexRoute
   '/admin/coupons/': typeof AdminCouponsIndexRoute
@@ -246,6 +264,7 @@ export interface FileRouteTypes {
     | '/admin'
     | '/login'
     | '/cart'
+    | '/account/addresses'
     | '/account/'
     | '/admin/'
     | '/checkout/success'
@@ -258,6 +277,7 @@ export interface FileRouteTypes {
     | '/admin/products/$id'
     | '/admin/products/new'
     | '/api/auth/$'
+    | '/api/paypal/webhook'
     | '/checkout/'
     | '/products/'
     | '/admin/coupons/'
@@ -269,6 +289,7 @@ export interface FileRouteTypes {
   to:
     | '/login'
     | '/cart'
+    | '/account/addresses'
     | '/'
     | '/account'
     | '/admin'
@@ -282,6 +303,7 @@ export interface FileRouteTypes {
     | '/admin/products/$id'
     | '/admin/products/new'
     | '/api/auth/$'
+    | '/api/paypal/webhook'
     | '/checkout'
     | '/products'
     | '/admin/coupons'
@@ -296,6 +318,7 @@ export interface FileRouteTypes {
     | '/admin'
     | '/login'
     | '/_shop/cart'
+    | '/account/addresses'
     | '/_shop/'
     | '/account/'
     | '/admin/'
@@ -309,6 +332,7 @@ export interface FileRouteTypes {
     | '/admin/products/$id'
     | '/admin/products/new'
     | '/api/auth/$'
+    | '/api/paypal/webhook'
     | '/_shop/checkout/'
     | '/_shop/products/'
     | '/admin/coupons/'
@@ -324,6 +348,7 @@ export interface RootRouteChildren {
   AdminRoute: typeof AdminRouteWithChildren
   LoginRoute: typeof LoginRoute
   ApiAuthSplatRoute: typeof ApiAuthSplatRoute
+  ApiPaypalWebhookRoute: typeof ApiPaypalWebhookRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -375,6 +400,13 @@ declare module '@tanstack/react-router' {
       path: '/'
       fullPath: '/account/'
       preLoaderRoute: typeof AccountIndexRouteImport
+      parentRoute: typeof AccountRoute
+    }
+    '/account/addresses': {
+      id: '/account/addresses'
+      path: '/addresses'
+      fullPath: '/account/addresses'
+      preLoaderRoute: typeof AccountAddressesRouteImport
       parentRoute: typeof AccountRoute
     }
     '/admin/': {
@@ -503,6 +535,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiAuthSplatRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/paypal/webhook': {
+      id: '/api/paypal/webhook'
+      path: '/api/paypal/webhook'
+      fullPath: '/api/paypal/webhook'
+      preLoaderRoute: typeof ApiPaypalWebhookRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
@@ -529,11 +568,13 @@ const ShopRouteChildren: ShopRouteChildren = {
 const ShopRouteWithChildren = ShopRoute._addFileChildren(ShopRouteChildren)
 
 interface AccountRouteChildren {
+  AccountAddressesRoute: typeof AccountAddressesRoute
   AccountIndexRoute: typeof AccountIndexRoute
   AccountOrdersIdRoute: typeof AccountOrdersIdRoute
 }
 
 const AccountRouteChildren: AccountRouteChildren = {
+  AccountAddressesRoute: AccountAddressesRoute,
   AccountIndexRoute: AccountIndexRoute,
   AccountOrdersIdRoute: AccountOrdersIdRoute,
 }
@@ -577,6 +618,7 @@ const rootRouteChildren: RootRouteChildren = {
   AdminRoute: AdminRouteWithChildren,
   LoginRoute: LoginRoute,
   ApiAuthSplatRoute: ApiAuthSplatRoute,
+  ApiPaypalWebhookRoute: ApiPaypalWebhookRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

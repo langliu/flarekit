@@ -1,26 +1,47 @@
-import { order, orderItem, productVariant } from '@schema'
+import { order, orderItem } from '@schema'
 import { createServerFn } from '@tanstack/react-start'
 import { getRequest } from '@tanstack/react-start/server'
-import { and, asc, desc, eq, inArray, sql, type BatchItem } from 'void/db'
+import { and, asc, desc, eq, inArray, type BatchItem } from 'void/db'
 import { db } from 'void/db'
 import { z } from 'zod'
 
+import { addressFieldsSchema, formatAddress } from './address'
+import { saveUserAddress } from './address-server'
 import { cartItemsSchema } from './cart'
 import { resolveCart } from './cart-server'
 import { applyCouponRule } from './coupon-server'
-import { sendOrderConfirmationEmail } from './email'
-import { capturePaypalOrder, createPaypalOrder } from './paypal'
+import {
+  ORDER_RESERVATION_MS,
+  expireStaleOrders,
+  failPendingOrder,
+  markOrderPaid,
+  releaseStock,
+  reserveStock,
+} from './order-server'
+import { capturePaypalOrder, createPaypalOrder, getPaypalOrder } from './paypal'
 import { getServerPrefs } from './prefs-server'
 import { requireUser, withSession } from './session'
 import { SITE_NAME } from './site'
+import { computeOrderTotals } from './totals'
 
 type SqliteBatch = [BatchItem<'sqlite'>, ...BatchItem<'sqlite'>[]]
 
 export const createPaypalCheckout = createServerFn({ method: 'POST' })
   .middleware([withSession])
-  .validator(z.object({ items: cartItemsSchema, couponCode: z.string().trim().max(50).optional() }))
+  .validator(
+    z.object({
+      items: cartItemsSchema,
+      couponCode: z.string().trim().max(50).optional(),
+      shippingAddress: addressFieldsSchema,
+      email: z.string().trim().email().optional(),
+      saveAddress: z.boolean().optional(),
+    }),
+  )
   .handler(async ({ data, context }) => {
-    const session = requireUser(context.session)
+    const session = context.session
+    const email = session?.user.email ?? data.email
+    if (!email) throw new Error('Email is required for guest checkout.')
+    await expireStaleOrders()
     const prefs = await getServerPrefs()
     const summary = await resolveCart(data.items, prefs)
     if (summary.lines.length === 0) throw new Error('Your cart is empty.')
@@ -39,36 +60,45 @@ export const createPaypalCheckout = createServerFn({ method: 'POST' })
           summary.subtotalBaseCents,
           summary.subtotalCents,
           prefs,
+          session?.user.id,
         )
       : null
-    const discountCents = applied?.discountCents ?? 0
-    const totalCents = summary.subtotalCents - discountCents
+    const totals = computeOrderTotals({
+      subtotalCents: summary.subtotalCents,
+      discountCents: applied?.discountCents ?? 0,
+      shippingCents: summary.shippingCents,
+      taxRatePercent: summary.taxRatePercent,
+    })
+    const totalCents = totals.totalCents
     if (totalCents <= 0) throw new Error('Order total must be greater than zero.')
+    if (session && data.saveAddress) {
+      await saveUserAddress(session.user.id, data.shippingAddress, { isDefault: false })
+    }
 
     const origin = new URL(getRequest().url).origin
     const id = crypto.randomUUID()
-    // shortcut: no webhook and no coupon usage limits; add both before running multiple workers.
-    const paypal = await createPaypalOrder({
-      amountCents: totalCents,
-      currency: prefs.currency,
-      referenceId: id,
-      description: `${SITE_NAME} order`,
-      returnUrl: `${origin}/checkout/success`,
-      cancelUrl: `${origin}/cart`,
-    })
+    const reserved = await reserveStock(
+      summary.lines.map((line) => ({
+        variantId: line.variantId,
+        quantity: line.quantity,
+        productName: line.productName,
+      })),
+    )
 
     const statements: BatchItem<'sqlite'>[] = [
       db.insert(order).values({
         id,
-        userId: session.user.id,
-        email: session.user.email,
+        userId: session?.user.id ?? null,
+        email,
         status: 'pending',
         currency: prefs.currency,
-        subtotalCents: summary.subtotalCents,
-        discountCents,
+        subtotalCents: totals.subtotalCents,
+        discountCents: totals.discountCents,
+        shippingCents: totals.shippingCents,
+        taxCents: totals.taxCents,
         couponCode: applied?.code ?? null,
-        totalCents,
-        paypalOrderId: paypal.id,
+        totalCents: totals.totalCents,
+        shippingAddress: formatAddress(data.shippingAddress),
         createdAt: new Date().toISOString(),
       }),
       ...summary.lines.map((line) =>
@@ -86,7 +116,34 @@ export const createPaypalCheckout = createServerFn({ method: 'POST' })
         }),
       ),
     ]
-    await db.batch(statements as SqliteBatch)
+    try {
+      await db.batch(statements as SqliteBatch)
+    } catch (cause) {
+      await releaseStock(reserved)
+      throw cause
+    }
+
+    let paypal: Awaited<ReturnType<typeof createPaypalOrder>>
+    try {
+      paypal = await createPaypalOrder({
+        amountCents: totalCents,
+        currency: prefs.currency,
+        referenceId: id,
+        description: `${SITE_NAME} order`,
+        returnUrl: `${origin}/checkout/success`,
+        cancelUrl: `${origin}/cart`,
+      })
+    } catch (cause) {
+      await failPendingOrder(id)
+      throw cause
+    }
+    await db
+      .update(order)
+      .set({
+        paypalOrderId: paypal.id,
+        expiresAt: new Date(Date.now() + ORDER_RESERVATION_MS).toISOString(),
+      })
+      .where(eq(order.id, id))
     return { orderId: id, approveUrl: paypal.approveUrl }
   })
 
@@ -107,43 +164,23 @@ export const capturePaypalPayment = createServerFn({ method: 'POST' })
       .orderBy(asc(orderItem.sku))
 
     if (existing.status === 'pending') {
-      const capture = await capturePaypalOrder(data.token)
+      let capture: Awaited<ReturnType<typeof capturePaypalOrder>>
+      try {
+        capture = await capturePaypalOrder(data.token)
+      } catch (cause) {
+        // The webhook may have captured it already; verify before failing the order.
+        const details = await getPaypalOrder(data.token).catch(() => null)
+        if (!details?.captureId) throw cause
+        capture = { ...details, status: 'COMPLETED' }
+      }
       if (capture.status !== 'COMPLETED') {
-        await db.update(order).set({ status: 'failed' }).where(eq(order.id, existing.id))
+        await failPendingOrder(existing.id)
         throw new Error(`Payment was not completed (${capture.status}).`)
       }
-      // shortcut: stock is decremented only when the buyer returns from PayPal; add a webhook + reservation before running multiple workers.
-      await db.batch([
-        db
-          .update(order)
-          .set({
-            status: 'paid',
-            paypalCaptureId: capture.captureId,
-            email: existing.email ?? capture.email,
-            shippingAddress: capture.shippingAddress,
-            paidAt: new Date().toISOString(),
-          })
-          .where(eq(order.id, existing.id)),
-        ...items
-          .filter((item) => item.variantId)
-          .map((item) =>
-            db
-              .update(productVariant)
-              .set({ stock: sql`max(0, ${productVariant.stock} - ${item.quantity})` })
-              .where(eq(productVariant.id, item.variantId as string)),
-          ),
-      ] as SqliteBatch)
-      await sendOrderConfirmationEmail({
-        to: existing.email ?? capture.email,
-        orderId: existing.id,
-        currency: existing.currency,
-        totalCents: existing.totalCents,
-        lines: items.map((item) => ({
-          productName: item.productName,
-          variantName: item.variantName,
-          quantity: item.quantity,
-          lineTotalCents: item.lineTotalCents,
-        })),
+      await markOrderPaid(existing.id, {
+        captureId: capture.captureId,
+        email: capture.email,
+        shippingAddress: capture.shippingAddress,
       })
     }
 
