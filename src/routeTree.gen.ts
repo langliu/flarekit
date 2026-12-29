@@ -41,6 +41,7 @@ import { Route as AdminProductsNewRouteImport } from './routes/admin/products/ne
 import { Route as AdminReviewsIndexRouteImport } from './routes/admin/reviews/index'
 import { Route as AdminSettingsIndexRouteImport } from './routes/admin/settings/index'
 import { Route as ApiAuthSplatRouteImport } from './routes/api/auth/$'
+import { Route as ApiFilesSplatRouteImport } from './routes/api/files/$'
 import { Route as ApiPaypalWebhookRouteImport } from './routes/api/paypal/webhook'
 
 const ShopRoute = ShopRouteImport.update({
@@ -202,6 +203,11 @@ const ApiAuthSplatRoute = ApiAuthSplatRouteImport.update({
   path: '/api/auth/$',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiFilesSplatRoute = ApiFilesSplatRouteImport.update({
+  id: '/api/files/$',
+  path: '/api/files/$',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiPaypalWebhookRoute = ApiPaypalWebhookRouteImport.update({
   id: '/api/paypal/webhook',
   path: '/api/paypal/webhook',
@@ -231,6 +237,7 @@ export interface FileRoutesByFullPath {
   '/admin/products/$id': typeof AdminProductsIdRoute
   '/admin/products/new': typeof AdminProductsNewRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
+  '/api/files/$': typeof ApiFilesSplatRoute
   '/api/paypal/webhook': typeof ApiPaypalWebhookRoute
   '/checkout/': typeof ShopCheckoutIndexRoute
   '/products/': typeof ShopProductsIndexRoute
@@ -263,6 +270,7 @@ export interface FileRoutesByTo {
   '/admin/products/$id': typeof AdminProductsIdRoute
   '/admin/products/new': typeof AdminProductsNewRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
+  '/api/files/$': typeof ApiFilesSplatRoute
   '/api/paypal/webhook': typeof ApiPaypalWebhookRoute
   '/checkout': typeof ShopCheckoutIndexRoute
   '/products': typeof ShopProductsIndexRoute
@@ -299,6 +307,7 @@ export interface FileRoutesById {
   '/admin/products/$id': typeof AdminProductsIdRoute
   '/admin/products/new': typeof AdminProductsNewRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
+  '/api/files/$': typeof ApiFilesSplatRoute
   '/api/paypal/webhook': typeof ApiPaypalWebhookRoute
   '/_shop/checkout/': typeof ShopCheckoutIndexRoute
   '/_shop/products/': typeof ShopProductsIndexRoute
@@ -335,6 +344,7 @@ export interface FileRouteTypes {
     | '/admin/products/$id'
     | '/admin/products/new'
     | '/api/auth/$'
+    | '/api/files/$'
     | '/api/paypal/webhook'
     | '/checkout/'
     | '/products/'
@@ -367,6 +377,7 @@ export interface FileRouteTypes {
     | '/admin/products/$id'
     | '/admin/products/new'
     | '/api/auth/$'
+    | '/api/files/$'
     | '/api/paypal/webhook'
     | '/checkout'
     | '/products'
@@ -402,6 +413,7 @@ export interface FileRouteTypes {
     | '/admin/products/$id'
     | '/admin/products/new'
     | '/api/auth/$'
+    | '/api/files/$'
     | '/api/paypal/webhook'
     | '/_shop/checkout/'
     | '/_shop/products/'
@@ -424,6 +436,7 @@ export interface RootRouteChildren {
   RobotsDottxtRoute: typeof RobotsDottxtRoute
   SitemapDotxmlRoute: typeof SitemapDotxmlRoute
   ApiAuthSplatRoute: typeof ApiAuthSplatRoute
+  ApiFilesSplatRoute: typeof ApiFilesSplatRoute
   ApiPaypalWebhookRoute: typeof ApiPaypalWebhookRoute
 }
 
@@ -653,6 +666,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiAuthSplatRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/files/$': {
+      id: '/api/files/$'
+      path: '/api/files/$'
+      fullPath: '/api/files/$'
+      preLoaderRoute: typeof ApiFilesSplatRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/paypal/webhook': {
       id: '/api/paypal/webhook'
       path: '/api/paypal/webhook'
@@ -744,6 +764,7 @@ const rootRouteChildren: RootRouteChildren = {
   RobotsDottxtRoute: RobotsDottxtRoute,
   SitemapDotxmlRoute: SitemapDotxmlRoute,
   ApiAuthSplatRoute: ApiAuthSplatRoute,
+  ApiFilesSplatRoute: ApiFilesSplatRoute,
   ApiPaypalWebhookRoute: ApiPaypalWebhookRoute,
 }
 export const routeTree = rootRouteImport

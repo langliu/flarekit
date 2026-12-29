@@ -3,6 +3,7 @@ import { useState } from 'react'
 
 import { saveProduct } from '../../lib/admin-products'
 import type { AdminProductData, ProductCategoryOption, ProductInput } from '../../lib/product-input'
+import { uploadProductImage } from '../../lib/uploads'
 import { Button } from '../ui/button'
 import { Checkbox } from '../ui/checkbox'
 import { Input } from '../ui/input'
@@ -61,6 +62,7 @@ export function ProductForm(props: {
   const [descriptionEn, setDescriptionEn] = useState(product?.descriptionEn ?? '')
   const [descriptionZh, setDescriptionZh] = useState(product?.descriptionZh ?? '')
   const [images, setImages] = useState((product?.images ?? []).join('\n'))
+  const [uploading, setUploading] = useState(false)
   const [variants, setVariants] = useState<VariantRow[]>(
     product?.variants.map((variant) => ({
       id: variant.id,
@@ -79,6 +81,31 @@ export function ProductForm(props: {
 
   const updateVariant = (index: number, patch: Partial<VariantRow>) => {
     setVariants((rows) => rows.map((row, i) => (i === index ? { ...row, ...patch } : row)))
+  }
+
+  async function onUploadImages(event: React.ChangeEvent<HTMLInputElement>) {
+    const files = Array.from(event.target.files ?? [])
+    event.target.value = ''
+    if (files.length === 0) return
+    setUploading(true)
+    setError(null)
+    try {
+      for (const file of files) {
+        const contentType = file.type as 'image/jpeg'
+        const dataBase64 = await new Promise<string>((resolve, reject) => {
+          const reader = new FileReader()
+          reader.onload = () => resolve(String(reader.result).split(',')[1] ?? '')
+          reader.onerror = () => reject(new Error(`Could not read ${file.name}.`))
+          reader.readAsDataURL(file)
+        })
+        const { url } = await uploadProductImage({ data: { contentType, dataBase64 } })
+        setImages((current) => (current.trim() ? `${current.trim()}\n${url}` : url))
+      }
+    } catch (cause) {
+      setError(saveErrorMessage(cause))
+    } finally {
+      setUploading(false)
+    }
   }
 
   async function onSubmit(event: React.FormEvent<HTMLFormElement>) {
@@ -242,6 +269,17 @@ export function ProductForm(props: {
           onChange={(e) => setImages(e.target.value)}
           placeholder='https://…/front.jpg'
         />
+        <label className='flex items-center gap-2 text-sm'>
+          <Input
+            type='file'
+            accept='image/jpeg,image/png,image/webp,image/gif,image/avif'
+            multiple
+            disabled={uploading}
+            onChange={onUploadImages}
+            className='w-auto'
+          />
+          {uploading && <span>Uploading…</span>}
+        </label>
       </Field>
 
       <fieldset className='grid gap-3'>
