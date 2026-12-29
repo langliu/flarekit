@@ -112,14 +112,19 @@ export const order = sqliteTable('order', {
   id: text('id').primaryKey(),
   userId: text('user_id').references(() => user.id, { onDelete: 'set null' }),
   email: text('email'),
-  status: text('status', { enum: ['pending', 'paid', 'failed'] })
+  status: text('status', {
+    enum: ['pending', 'paid', 'shipped', 'delivered', 'cancelled', 'failed'],
+  })
     .notNull()
     .default('pending'),
   currency: text('currency').notNull().default('USD'),
   subtotalCents: integer('subtotal_cents').notNull(),
+  discountCents: integer('discount_cents').notNull().default(0),
+  couponCode: text('coupon_code'),
   totalCents: integer('total_cents').notNull(),
   paypalOrderId: text('paypal_order_id').unique(),
   paypalCaptureId: text('paypal_capture_id'),
+  shippingAddress: text('shipping_address'),
   createdAt: text('created_at').notNull(),
   paidAt: text('paid_at'),
 })
@@ -137,4 +142,32 @@ export const orderItem = sqliteTable('order_item', {
   unitPriceCents: integer('unit_price_cents').notNull(),
   quantity: integer('quantity').notNull(),
   lineTotalCents: integer('line_total_cents').notNull(),
+})
+
+export const coupon = sqliteTable('coupon', {
+  id: text('id').primaryKey(),
+  code: text('code').notNull().unique(),
+  type: text('type', { enum: ['percent', 'fixed'] }).notNull(),
+  // percent: 1-100; fixed: USD cents
+  value: integer('value').notNull(),
+  minSubtotalCents: integer('min_subtotal_cents').notNull().default(0),
+  active: integer('active', { mode: 'boolean' }).notNull().default(true),
+  expiresAt: text('expires_at'),
+  createdAt: text('created_at').notNull(),
+})
+
+export const page = sqliteTable('page', {
+  id: text('id').primaryKey(),
+  slug: text('slug').notNull().unique(),
+  titleEn: text('title_en').notNull(),
+  titleZh: text('title_zh').notNull(),
+  bodyEn: text('body_en').notNull(),
+  bodyZh: text('body_zh').notNull(),
+  published: integer('published', { mode: 'boolean' }).notNull().default(false),
+  updatedAt: text('updated_at').notNull(),
+})
+
+export const setting = sqliteTable('setting', {
+  key: text('key').primaryKey(),
+  value: text('value').notNull(),
 })

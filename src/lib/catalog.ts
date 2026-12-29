@@ -16,9 +16,11 @@ export type ProductCardData = {
   id: string
   slug: string
   nameEn: string
+  nameZh: string
   priceCents: number
   compareAtCents: number | null
   categoryNameEn: string
+  categoryNameZh: string
   imageUrl: string | null
   imageAlt: string
 }
@@ -51,9 +53,11 @@ async function selectProducts(options: {
       id: product.id,
       slug: product.slug,
       nameEn: product.nameEn,
+      nameZh: product.nameZh,
       priceCents: product.priceCents,
       compareAtCents: product.compareAtCents,
       categoryNameEn: category.nameEn,
+      categoryNameZh: category.nameZh,
     })
     .from(product)
     .innerJoin(category, eq(product.categoryId, category.id))
@@ -116,6 +120,7 @@ export const fetchProduct = createServerFn({ method: 'GET' })
         priceCents: product.priceCents,
         compareAtCents: product.compareAtCents,
         categoryNameEn: category.nameEn,
+        categoryNameZh: category.nameZh,
         categorySlug: category.slug,
       })
       .from(product)

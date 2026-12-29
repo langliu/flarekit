@@ -17,6 +17,10 @@ export type CartLine = {
 
 export type CartSummary = {
   lines: CartLine[]
+  currency: string
+  // Amounts below are in `currency` minor units.
   subtotalCents: number
+  // Base currency (USD cents) subtotal, used for coupons and reporting.
+  subtotalBaseCents: number
   itemCount: number
 }

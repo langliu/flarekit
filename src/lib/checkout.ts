@@ -1,13 +1,16 @@
 import { order, orderItem, productVariant } from '@schema'
 import { createServerFn } from '@tanstack/react-start'
 import { getRequest } from '@tanstack/react-start/server'
-import { asc, desc, eq, inArray, sql, type BatchItem } from 'void/db'
+import { and, asc, desc, eq, inArray, sql, type BatchItem } from 'void/db'
 import { db } from 'void/db'
 import { z } from 'zod'
 
 import { cartItemsSchema } from './cart'
 import { resolveCart } from './cart-server'
+import { applyCouponRule } from './coupon-server'
+import { sendOrderConfirmationEmail } from './email'
 import { capturePaypalOrder, createPaypalOrder } from './paypal'
+import { getServerPrefs } from './prefs-server'
 import { requireUser, withSession } from './session'
 import { SITE_NAME } from './site'
 
@@ -15,10 +18,11 @@ type SqliteBatch = [BatchItem<'sqlite'>, ...BatchItem<'sqlite'>[]]
 
 export const createPaypalCheckout = createServerFn({ method: 'POST' })
   .middleware([withSession])
-  .validator(z.object({ items: cartItemsSchema }))
+  .validator(z.object({ items: cartItemsSchema, couponCode: z.string().trim().max(50).optional() }))
   .handler(async ({ data, context }) => {
     const session = requireUser(context.session)
-    const summary = await resolveCart(data.items)
+    const prefs = await getServerPrefs()
+    const summary = await resolveCart(data.items, prefs)
     if (summary.lines.length === 0) throw new Error('Your cart is empty.')
     if (summary.lines.length !== data.items.length) {
       throw new Error('Some items in your cart are no longer available.')
@@ -29,11 +33,24 @@ export const createPaypalCheckout = createServerFn({ method: 'POST' })
       }
     }
 
+    const applied = data.couponCode
+      ? await applyCouponRule(
+          data.couponCode,
+          summary.subtotalBaseCents,
+          summary.subtotalCents,
+          prefs,
+        )
+      : null
+    const discountCents = applied?.discountCents ?? 0
+    const totalCents = summary.subtotalCents - discountCents
+    if (totalCents <= 0) throw new Error('Order total must be greater than zero.')
+
     const origin = new URL(getRequest().url).origin
     const id = crypto.randomUUID()
+    // shortcut: no webhook and no coupon usage limits; add both before running multiple workers.
     const paypal = await createPaypalOrder({
-      amountCents: summary.subtotalCents,
-      currency: 'USD',
+      amountCents: totalCents,
+      currency: prefs.currency,
       referenceId: id,
       description: `${SITE_NAME} order`,
       returnUrl: `${origin}/checkout/success`,
@@ -44,10 +61,13 @@ export const createPaypalCheckout = createServerFn({ method: 'POST' })
       db.insert(order).values({
         id,
         userId: session.user.id,
+        email: session.user.email,
         status: 'pending',
-        currency: 'USD',
+        currency: prefs.currency,
         subtotalCents: summary.subtotalCents,
-        totalCents: summary.subtotalCents,
+        discountCents,
+        couponCode: applied?.code ?? null,
+        totalCents,
         paypalOrderId: paypal.id,
         createdAt: new Date().toISOString(),
       }),
@@ -100,6 +120,7 @@ export const capturePaypalPayment = createServerFn({ method: 'POST' })
             status: 'paid',
             paypalCaptureId: capture.captureId,
             email: existing.email ?? capture.email,
+            shippingAddress: capture.shippingAddress,
             paidAt: new Date().toISOString(),
           })
           .where(eq(order.id, existing.id)),
@@ -112,6 +133,18 @@ export const capturePaypalPayment = createServerFn({ method: 'POST' })
               .where(eq(productVariant.id, item.variantId as string)),
           ),
       ] as SqliteBatch)
+      await sendOrderConfirmationEmail({
+        to: existing.email ?? capture.email,
+        orderId: existing.id,
+        currency: existing.currency,
+        totalCents: existing.totalCents,
+        lines: items.map((item) => ({
+          productName: item.productName,
+          variantName: item.variantName,
+          quantity: item.quantity,
+          lineTotalCents: item.lineTotalCents,
+        })),
+      })
     }
 
     const [current] = await db.select().from(order).where(eq(order.id, existing.id)).limit(1)
@@ -128,6 +161,25 @@ export const capturePaypalPayment = createServerFn({ method: 'POST' })
         lineTotalCents: item.lineTotalCents,
       })),
     }
+  })
+
+export const fetchMyOrder = createServerFn({ method: 'GET' })
+  .middleware([withSession])
+  .validator(z.object({ id: z.string().min(1) }))
+  .handler(async ({ data, context }) => {
+    const session = requireUser(context.session)
+    const [row] = await db
+      .select()
+      .from(order)
+      .where(and(eq(order.id, data.id), eq(order.userId, session.user.id)))
+      .limit(1)
+    if (!row) return null
+    const items = await db
+      .select()
+      .from(orderItem)
+      .where(eq(orderItem.orderId, row.id))
+      .orderBy(asc(orderItem.sku))
+    return { ...row, items }
   })
 
 export const fetchMyOrders = createServerFn({ method: 'GET' })

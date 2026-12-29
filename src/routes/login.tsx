@@ -7,6 +7,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '../co
 import { Input } from '../components/ui/input'
 import { Label } from '../components/ui/label'
 import { authClient } from '../lib/auth-client'
+import { useT } from '../lib/prefs-context'
 import { fetchSession } from '../lib/session'
 import { SITE_NAME } from '../lib/site'
 
@@ -25,6 +26,7 @@ export const Route = createFileRoute('/login')({
 
 function Login() {
   const navigate = useNavigate()
+  const t = useT()
   const { redirect: redirectTo } = Route.useSearch()
   const [mode, setMode] = useState<'sign-in' | 'sign-up'>('sign-in')
   const [error, setError] = useState<string | null>(null)
@@ -42,7 +44,7 @@ function Login() {
       : await authClient.signUp.email({ email, password, name: String(form.get('name')) })
     setPending(false)
     if (result.error) {
-      setError(result.error.message ?? 'Something went wrong. Please try again.')
+      setError(result.error.message ?? t('login.genericError'))
       return
     }
     navigate({ href: redirectTo ?? '/account' })
@@ -52,7 +54,9 @@ function Login() {
     <main className='page-wrap flex justify-center px-4 py-16'>
       <Card className='w-full max-w-sm'>
         <CardHeader>
-          <CardTitle>{isSignIn ? `Sign in to ${SITE_NAME}` : 'Create account'}</CardTitle>
+          <CardTitle>
+            {isSignIn ? t('login.signInTitle', { site: SITE_NAME }) : t('login.createTitle')}
+          </CardTitle>
           <CardDescription>
             <button
               type='button'
@@ -62,25 +66,25 @@ function Login() {
                 setError(null)
               }}
             >
-              {isSignIn ? 'Sign up' : 'Sign in instead'}
+              {isSignIn ? t('login.signUp') : t('login.signInInstead')}
             </button>
-            {isSignIn ? ' if you are new here.' : ' if you already have an account.'}
+            {isSignIn ? t('login.ifNew') : t('login.ifHave')}
           </CardDescription>
         </CardHeader>
         <CardContent>
           <form className='grid gap-4' onSubmit={onSubmit}>
             {!isSignIn && (
               <div className='grid gap-2'>
-                <Label htmlFor='name'>Name</Label>
+                <Label htmlFor='name'>{t('login.name')}</Label>
                 <Input id='name' name='name' autoComplete='name' required />
               </div>
             )}
             <div className='grid gap-2'>
-              <Label htmlFor='email'>Email</Label>
+              <Label htmlFor='email'>{t('login.email')}</Label>
               <Input id='email' name='email' type='email' autoComplete='email' required />
             </div>
             <div className='grid gap-2'>
-              <Label htmlFor='password'>Password</Label>
+              <Label htmlFor='password'>{t('login.password')}</Label>
               <Input
                 id='password'
                 name='password'
@@ -96,7 +100,7 @@ function Login() {
               </p>
             )}
             <Button type='submit' className='w-full' disabled={pending}>
-              {isSignIn ? 'Sign in' : 'Sign up'}
+              {isSignIn ? t('login.signIn') : t('login.signUp')}
             </Button>
           </form>
         </CardContent>

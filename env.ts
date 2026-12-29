@@ -5,4 +5,6 @@ export default defineEnv({
   PAYPAL_CLIENT_ID: string().optional(),
   PAYPAL_CLIENT_SECRET: string().optional(),
   PAYPAL_API_BASE: string().default('https://api-m.sandbox.paypal.com'),
+  RESEND_API_KEY: string().optional(),
+  EMAIL_FROM: string().optional(),
 })

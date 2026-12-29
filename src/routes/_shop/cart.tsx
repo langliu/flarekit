@@ -5,7 +5,8 @@ import { Button } from '../../components/ui/button'
 import { fetchCart } from '../../lib/cart'
 import { useCart } from '../../lib/cart-store'
 import type { CartSummary } from '../../lib/cart-types'
-import { formatUsd } from '../../lib/format'
+import { formatMoney } from '../../lib/format'
+import { useT } from '../../lib/prefs-context'
 import { SITE_NAME } from '../../lib/site'
 
 export const Route = createFileRoute('/_shop/cart')({
@@ -15,6 +16,7 @@ export const Route = createFileRoute('/_shop/cart')({
 
 function CartPage() {
   const { items, loaded, setQuantity, removeItem } = useCart()
+  const t = useT()
   const [summary, setSummary] = useState<CartSummary | null>(null)
   const [error, setError] = useState<string | null>(null)
 
@@ -28,12 +30,12 @@ function CartPage() {
         setError(null)
       })
       .catch((cause: unknown) => {
-        if (!cancelled)
-          setError(cause instanceof Error ? cause.message : 'Could not load your cart.')
+        if (!cancelled) setError(cause instanceof Error ? cause.message : t('cart.loadFailed'))
       })
     return () => {
       cancelled = true
     }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [items, loaded])
 
   if (!loaded) return null
@@ -41,10 +43,10 @@ function CartPage() {
   if (items.length === 0) {
     return (
       <section className='page-wrap px-4 py-16'>
-        <h1 className='m-0 text-2xl font-bold tracking-tight'>Your cart is empty</h1>
+        <h1 className='m-0 text-2xl font-bold tracking-tight'>{t('cart.empty')}</h1>
         <p className='mt-4'>
           <Link to='/products' className='underline'>
-            Browse products
+            {t('cart.browse')}
           </Link>
         </p>
       </section>
@@ -55,16 +57,14 @@ function CartPage() {
 
   return (
     <section className='page-wrap px-4 py-10'>
-      <h1 className='m-0 text-2xl font-bold tracking-tight'>Cart</h1>
+      <h1 className='m-0 text-2xl font-bold tracking-tight'>{t('cart.title')}</h1>
       {error && <p className='text-destructive mt-4'>{error}</p>}
-      {!summary && !error && <p className='mt-4 text-[var(--sea-ink-soft)]'>Loading…</p>}
+      {!summary && !error && <p className='mt-4 text-[var(--sea-ink-soft)]'>{t('cart.loading')}</p>}
       {summary && summary.lines.length > 0 && (
         <>
           {unavailable > 0 && (
             <p className='mt-4 text-sm text-[var(--sea-ink-soft)]'>
-              {unavailable} item{unavailable > 1 ? 's' : ''} in your cart{' '}
-              {unavailable > 1 ? 'are' : 'is'} no longer available and{' '}
-              {unavailable > 1 ? 'were' : 'was'} left out.
+              {t('cart.unavailable', { count: unavailable })}
             </p>
           )}
           <ul className='mt-6 grid gap-4'>
@@ -87,16 +87,16 @@ function CartPage() {
                     {line.productName}
                   </Link>
                   <p className='m-0 mt-1 text-sm text-[var(--sea-ink-soft)]'>
-                    {line.variantName} · {formatUsd(line.unitPriceCents)}
+                    {line.variantName} · {formatMoney(line.unitPriceCents, summary.currency)}
                   </p>
                   {line.quantity > line.stock && (
                     <p className='text-destructive m-0 mt-1 text-sm'>
-                      Only {line.stock} left in stock.
+                      {t('cart.onlyLeft', { count: line.stock })}
                     </p>
                   )}
                 </div>
                 <label className='flex items-center gap-2 text-sm text-[var(--sea-ink-soft)]'>
-                  Qty
+                  {t('product.qty')}
                   <input
                     type='number'
                     min={1}
@@ -112,23 +112,23 @@ function CartPage() {
                   />
                 </label>
                 <span className='w-24 text-right font-semibold text-[var(--sea-ink)]'>
-                  {formatUsd(line.lineTotalCents)}
+                  {formatMoney(line.lineTotalCents, summary.currency)}
                 </span>
                 <button
                   type='button'
                   onClick={() => removeItem(line.variantId)}
                   className='cursor-pointer text-sm text-[var(--sea-ink-soft)] underline'
                 >
-                  Remove
+                  {t('cart.remove')}
                 </button>
               </li>
             ))}
           </ul>
           <div className='mt-8 flex flex-wrap items-center justify-end gap-4'>
             <span className='text-lg font-semibold text-[var(--sea-ink)]'>
-              Subtotal: {formatUsd(summary.subtotalCents)}
+              {t('cart.subtotal')}: {formatMoney(summary.subtotalCents, summary.currency)}
             </span>
-            <Button render={<Link to='/checkout' />}>Checkout</Button>
+            <Button render={<Link to='/checkout' />}>{t('cart.checkout')}</Button>
           </div>
         </>
       )}

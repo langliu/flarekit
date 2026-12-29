@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react'
 import { useCart } from '../../../lib/cart-store'
 import { capturePaypalPayment } from '../../../lib/checkout'
 import { formatMoney } from '../../../lib/format'
+import { useT } from '../../../lib/prefs-context'
 import { SITE_NAME } from '../../../lib/site'
 
 type CaptureResult = Awaited<ReturnType<typeof capturePaypalPayment>>
@@ -31,6 +32,7 @@ export const Route = createFileRoute('/_shop/checkout/success')({
 function CheckoutSuccess() {
   const { token } = Route.useSearch()
   const { clear } = useCart()
+  const t = useT()
   const [result, setResult] = useState<CaptureResult | null>(null)
   const [error, setError] = useState<string | null>(null)
 
@@ -45,20 +47,21 @@ function CheckoutSuccess() {
       })
       .catch((cause: unknown) => {
         if (!cancelled)
-          setError(cause instanceof Error ? cause.message : 'Could not confirm the payment.')
+          setError(cause instanceof Error ? cause.message : t('success.confirmFailed'))
       })
     return () => {
       cancelled = true
     }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [token, clear])
 
   if (!token) {
     return (
       <section className='page-wrap px-4 py-16'>
-        <h1 className='m-0 text-2xl font-bold tracking-tight'>Missing payment reference</h1>
+        <h1 className='m-0 text-2xl font-bold tracking-tight'>{t('success.missingRef')}</h1>
         <p className='mt-4'>
           <Link to='/cart' className='underline'>
-            Back to cart
+            {t('success.backToCart')}
           </Link>
         </p>
       </section>
@@ -68,14 +71,14 @@ function CheckoutSuccess() {
   return (
     <section className='page-wrap max-w-2xl px-4 py-10'>
       <h1 className='m-0 text-2xl font-bold tracking-tight'>
-        {error ? 'Payment issue' : result ? 'Thank you for your order' : 'Confirming your payment…'}
+        {error ? t('success.paymentIssue') : result ? t('success.thanks') : t('success.confirming')}
       </h1>
       {error && (
         <>
           <p className='text-destructive mt-4'>{error}</p>
           <p className='mt-4'>
             <Link to='/cart' className='underline'>
-              Back to cart
+              {t('success.backToCart')}
             </Link>
           </p>
         </>
@@ -83,7 +86,8 @@ function CheckoutSuccess() {
       {result && (
         <>
           <p className='mt-3 text-[var(--sea-ink-soft)]'>
-            Order <span className='font-mono text-sm'>{result.orderId}</span> — status:{' '}
+            {t('success.order')} <span className='font-mono text-sm'>{result.orderId}</span> —{' '}
+            {t('success.status')}:{' '}
             <strong className='font-semibold text-[var(--sea-ink)]'>{result.status}</strong>
           </p>
           <ul className='mt-6 grid gap-3'>
@@ -102,11 +106,11 @@ function CheckoutSuccess() {
             ))}
           </ul>
           <p className='mt-4 text-right text-lg font-semibold'>
-            Total: {formatMoney(result.totalCents, result.currency)}
+            {t('success.total')}: {formatMoney(result.totalCents, result.currency)}
           </p>
           <p className='mt-6'>
             <Link to='/account' className='underline'>
-              View your orders
+              {t('success.viewOrders')}
             </Link>
           </p>
         </>

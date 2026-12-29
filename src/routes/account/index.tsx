@@ -1,7 +1,11 @@
-import { Link, createFileRoute } from '@tanstack/react-router'
+import { Link, createFileRoute, useRouter } from '@tanstack/react-router'
+import { useState } from 'react'
 
+import { Button } from '../../components/ui/button'
+import { authClient } from '../../lib/auth-client'
 import { fetchMyOrders } from '../../lib/checkout'
 import { formatMoney } from '../../lib/format'
+import { useT } from '../../lib/prefs-context'
 import { SITE_NAME } from '../../lib/site'
 
 export const Route = createFileRoute('/account/')({
@@ -13,28 +17,31 @@ export const Route = createFileRoute('/account/')({
 function AccountHome() {
   const { session } = Route.useRouteContext()
   const orders = Route.useLoaderData()
+  const t = useT()
 
   return (
     <>
-      <h1 className='m-0 text-2xl font-bold tracking-tight'>Your account</h1>
+      <h1 className='m-0 text-2xl font-bold tracking-tight'>{t('account.title')}</h1>
       <p className='mt-2 text-[var(--sea-ink-soft)]'>
-        Signed in as{' '}
+        {t('account.signedInAs')}{' '}
         <strong className='font-semibold text-[var(--sea-ink)]'>{session.user.email}</strong>
       </p>
       {session.isAdmin && (
         <p className='mt-4'>
           <Link to='/admin' className='underline'>
-            Open the admin panel
+            {t('account.openAdmin')}
           </Link>
         </p>
       )}
 
-      <h2 className='mt-10 text-xl font-bold tracking-tight'>Orders</h2>
+      <ProfileNameForm initialName={session.user.name} />
+
+      <h2 className='mt-10 text-xl font-bold tracking-tight'>{t('account.orders')}</h2>
       {orders.length === 0 ? (
         <p className='mt-3 text-[var(--sea-ink-soft)]'>
-          You have no orders yet.{' '}
+          {t('account.noOrders')}{' '}
           <Link to='/products' className='underline'>
-            Start shopping
+            {t('account.startShopping')}
           </Link>
         </p>
       ) : (
@@ -42,7 +49,13 @@ function AccountHome() {
           {orders.map((order) => (
             <li key={order.id} className='rounded-2xl border border-[var(--line)] p-4'>
               <div className='flex flex-wrap items-baseline justify-between gap-2'>
-                <span className='font-mono text-sm text-[var(--sea-ink-soft)]'>{order.id}</span>
+                <Link
+                  to='/account/orders/$id'
+                  params={{ id: order.id }}
+                  className='font-mono text-sm text-[var(--sea-ink-soft)] underline'
+                >
+                  {order.id}
+                </Link>
                 <span className='text-sm text-[var(--sea-ink-soft)]'>
                   {new Date(order.createdAt).toLocaleString()}
                 </span>
@@ -64,9 +77,9 @@ function AccountHome() {
               <div className='mt-3 flex flex-wrap items-center justify-between gap-2'>
                 <span
                   className={`text-sm font-semibold ${
-                    order.status === 'paid'
+                    ['paid', 'shipped', 'delivered'].includes(order.status)
                       ? 'text-[var(--sea-ink)]'
-                      : order.status === 'failed'
+                      : ['failed', 'cancelled'].includes(order.status)
                         ? 'text-destructive'
                         : 'text-[var(--sea-ink-soft)]'
                   }`}
@@ -79,13 +92,13 @@ function AccountHome() {
               </div>
               {order.status === 'pending' && order.paypalOrderId && (
                 <p className='mt-2 text-sm text-[var(--sea-ink-soft)]'>
-                  Payment not completed.{' '}
+                  {t('account.paymentNotCompleted')}{' '}
                   <Link
                     to='/checkout/success'
                     search={{ token: order.paypalOrderId }}
                     className='underline'
                   >
-                    Check payment status
+                    {t('account.checkPayment')}
                   </Link>
                 </p>
               )}
@@ -94,5 +107,49 @@ function AccountHome() {
         </ul>
       )}
     </>
+  )
+}
+
+function ProfileNameForm({ initialName }: { initialName: string }) {
+  const router = useRouter()
+  const t = useT()
+  const [name, setName] = useState(initialName)
+  const [saving, setSaving] = useState(false)
+  const [message, setMessage] = useState<string | null>(null)
+
+  async function saveName(event: React.FormEvent) {
+    event.preventDefault()
+    const trimmed = name.trim()
+    if (!trimmed) {
+      setMessage(t('account.nameEmpty'))
+      return
+    }
+    setSaving(true)
+    setMessage(null)
+    const { error } = await authClient.updateUser({ name: trimmed })
+    setSaving(false)
+    if (error) {
+      setMessage(error.message ?? t('account.nameFailed'))
+      return
+    }
+    setMessage(t('account.saved'))
+    await router.invalidate()
+  }
+
+  return (
+    <form onSubmit={saveName} className='mt-6 flex flex-wrap items-center gap-3'>
+      <label className='flex items-center gap-2 text-sm'>
+        {t('account.displayName')}
+        <input
+          value={name}
+          onChange={(event) => setName(event.target.value)}
+          className='rounded-lg border border-[var(--line)] bg-[var(--chip-bg)] px-3 py-1.5 text-[var(--sea-ink)]'
+        />
+      </label>
+      <Button type='submit' disabled={saving}>
+        {saving ? t('account.saving') : t('account.save')}
+      </Button>
+      {message && <span className='text-sm text-[var(--sea-ink-soft)]'>{message}</span>}
+    </form>
   )
 }

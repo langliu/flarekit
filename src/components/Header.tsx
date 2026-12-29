@@ -2,13 +2,55 @@ import { Link, useRouter } from '@tanstack/react-router'
 
 import { authClient } from '../lib/auth-client'
 import { useCart } from '../lib/cart-store'
+import { CURRENCY_CODES } from '../lib/currency'
+import { usePrefs, useT } from '../lib/prefs-context'
 import type { Session } from '../lib/session'
 import { SITE_NAME } from '../lib/site'
 import ThemeToggle from './ThemeToggle'
 
+const selectClass =
+  'rounded-lg border border-[var(--line)] bg-[var(--chip-bg)] px-1.5 py-1 text-xs font-semibold text-[var(--sea-ink)]'
+
+function PrefsControls() {
+  const { locale, currency } = usePrefs()
+  const t = useT()
+
+  function setPref(name: 'locale' | 'currency', value: string) {
+    document.cookie = `${name}=${value}; path=/; max-age=31536000; samesite=lax`
+    window.location.reload()
+  }
+
+  return (
+    <>
+      <select
+        aria-label={t('footer.language')}
+        value={locale}
+        onChange={(event) => setPref('locale', event.target.value)}
+        className={selectClass}
+      >
+        <option value='en'>English</option>
+        <option value='zh'>中文</option>
+      </select>
+      <select
+        aria-label={t('footer.currency')}
+        value={currency}
+        onChange={(event) => setPref('currency', event.target.value)}
+        className={selectClass}
+      >
+        {CURRENCY_CODES.map((code) => (
+          <option key={code} value={code}>
+            {code}
+          </option>
+        ))}
+      </select>
+    </>
+  )
+}
+
 export default function Header({ session }: { session: Session | null }) {
   const router = useRouter()
   const { count } = useCart()
+  const t = useT()
 
   async function signOut() {
     await authClient.signOut()
@@ -29,12 +71,12 @@ export default function Header({ session }: { session: Session | null }) {
         </h2>
 
         <Link to='/products' className='nav-link' activeProps={{ className: 'nav-link is-active' }}>
-          Shop
+          {t('nav.shop')}
         </Link>
 
         <div className='ml-auto flex items-center gap-x-4 gap-y-1 text-sm font-semibold'>
           <Link to='/cart' className='nav-link' activeProps={{ className: 'nav-link is-active' }}>
-            Cart{count > 0 ? ` (${count})` : ''}
+            {count > 0 ? t('nav.cartCount', { count }) : t('nav.cart')}
           </Link>
           {session ? (
             <>
@@ -44,7 +86,7 @@ export default function Header({ session }: { session: Session | null }) {
                   className='nav-link'
                   activeProps={{ className: 'nav-link is-active' }}
                 >
-                  Admin
+                  {t('nav.admin')}
                 </Link>
               )}
               <Link
@@ -52,10 +94,10 @@ export default function Header({ session }: { session: Session | null }) {
                 className='nav-link'
                 activeProps={{ className: 'nav-link is-active' }}
               >
-                Account
+                {t('nav.account')}
               </Link>
               <button type='button' className='nav-link cursor-pointer' onClick={signOut}>
-                Sign out
+                {t('nav.signOut')}
               </button>
             </>
           ) : (
@@ -64,9 +106,10 @@ export default function Header({ session }: { session: Session | null }) {
               className='nav-link'
               activeProps={{ className: 'nav-link is-active' }}
             >
-              Sign in
+              {t('nav.signIn')}
             </Link>
           )}
+          <PrefsControls />
           <ThemeToggle />
         </div>
       </nav>

@@ -3,6 +3,7 @@ import { z } from 'zod'
 
 import { resolveCart } from './cart-server'
 import { MAX_CART_QUANTITY } from './cart-types'
+import { getServerPrefs } from './prefs-server'
 
 export const cartItemsSchema = z
   .array(
@@ -15,4 +16,4 @@ export const cartItemsSchema = z
 
 export const fetchCart = createServerFn({ method: 'GET' })
   .validator(z.object({ items: cartItemsSchema }))
-  .handler(async ({ data }) => resolveCart(data.items))
+  .handler(async ({ data }) => resolveCart(data.items, await getServerPrefs()))

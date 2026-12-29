@@ -88,12 +88,53 @@ export async function createPaypalOrder(input: {
   return { id: payload.id, approveUrl }
 }
 
-export type PaypalCaptureResult = { status: string; captureId: string | null; email: string | null }
+export type PaypalCaptureResult = {
+  status: string
+  captureId: string | null
+  email: string | null
+  shippingAddress: string | null
+}
 
 type PaypalCapture = {
   status?: string
   payer?: { email_address?: string }
-  purchase_units?: { payments?: { captures?: { id?: string }[] } }[]
+  purchase_units?: {
+    payments?: { captures?: { id?: string }[] }
+    shipping?: {
+      name?: { full_name?: string }
+      address?: {
+        address_line_1?: string
+        address_line_2?: string
+        admin_area_2?: string
+        admin_area_1?: string
+        postal_code?: string
+        country_code?: string
+      }
+    }
+  }[]
+}
+
+function formatShipping(
+  shipping: NonNullable<PaypalCapture['purchase_units']>[number]['shipping'],
+): string | null {
+  const address = shipping?.address
+  if (!address) return null
+  const region = address.admin_area_2 ?? address.admin_area_1
+  const parts = [
+    shipping?.name?.full_name,
+    address.address_line_1,
+    address.address_line_2,
+    [
+      region,
+      address.admin_area_1 === region ? undefined : address.admin_area_1,
+      address.postal_code,
+    ]
+      .filter(Boolean)
+      .join(' '),
+    address.country_code,
+  ]
+  const lines = parts.filter((part): part is string => Boolean(part?.trim()))
+  return lines.length > 0 ? lines.join('\n') : null
 }
 
 export async function capturePaypalOrder(paypalOrderId: string): Promise<PaypalCaptureResult> {
@@ -113,10 +154,12 @@ export async function capturePaypalOrder(paypalOrderId: string): Promise<PaypalC
       `PayPal could not capture the payment: ${errorMessage(payload, response.statusText)}`,
     )
   }
-  const capture = payload.purchase_units?.[0]?.payments?.captures?.[0]
+  const unit = payload.purchase_units?.[0]
+  const capture = unit?.payments?.captures?.[0]
   return {
     status: typeof payload.status === 'string' ? payload.status : 'UNKNOWN',
     captureId: typeof capture?.id === 'string' ? capture.id : null,
     email: typeof payload.payer?.email_address === 'string' ? payload.payer.email_address : null,
+    shippingAddress: formatShipping(unit?.shipping),
   }
 }

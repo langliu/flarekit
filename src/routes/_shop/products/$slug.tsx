@@ -4,7 +4,7 @@ import { useState } from 'react'
 import { Button } from '../../../components/ui/button'
 import { useCart } from '../../../lib/cart-store'
 import { fetchProduct } from '../../../lib/catalog'
-import { formatUsd } from '../../../lib/format'
+import { useLocalized, usePrice, useT } from '../../../lib/prefs-context'
 import { SITE_NAME } from '../../../lib/site'
 
 export const Route = createFileRoute('/_shop/products/$slug')({
@@ -29,6 +29,9 @@ function ProductDetail() {
   const [quantity, setQuantity] = useState(1)
   const [added, setAdded] = useState(false)
   const { addItem } = useCart()
+  const t = useT()
+  const localized = useLocalized()
+  const price = usePrice()
   const activeImage = product.images[imageIndex] ?? product.images[0]
   const selectedVariant = product.variants.find((variant) => variant.id === variantId)
   const priceCents = selectedVariant?.priceCents ?? product.priceCents
@@ -48,7 +51,9 @@ function ProductDetail() {
           search={{ category: product.categorySlug }}
           className='text-[var(--sea-ink-soft)]'
         >
-          ← {product.categoryNameEn}
+          {t('product.related', {
+            category: localized({ en: product.categoryNameEn, zh: product.categoryNameZh }),
+          })}
         </Link>
       </p>
 
@@ -70,7 +75,7 @@ function ProductDetail() {
                   key={image.id}
                   type='button'
                   onClick={() => setImageIndex(index)}
-                  aria-label={`Show image ${index + 1}`}
+                  aria-label={t('product.showImage', { index: index + 1 })}
                   className={`cursor-pointer overflow-hidden rounded-xl border-2 p-0 ${
                     index === imageIndex ? 'border-[var(--sea-ink)]' : 'border-transparent'
                   }`}
@@ -84,22 +89,24 @@ function ProductDetail() {
 
         <div>
           <h1 className='m-0 text-3xl font-bold tracking-tight text-[var(--sea-ink)]'>
-            {product.nameEn}
+            {localized({ en: product.nameEn, zh: product.nameZh })}
           </h1>
           <p className='m-0 mt-3 flex items-baseline gap-3'>
             <span className='text-2xl font-semibold text-[var(--sea-ink)]'>
-              {formatUsd(priceCents)}
+              {price(priceCents)}
             </span>
             {product.compareAtCents ? (
               <span className='text-base text-[var(--sea-ink-soft)] line-through'>
-                {formatUsd(product.compareAtCents)}
+                {price(product.compareAtCents)}
               </span>
             ) : null}
           </p>
 
           <div className='mt-6'>
-            <p className='m-0 text-sm font-semibold text-[var(--sea-ink)]'>Options</p>
-            <div className='mt-3 grid gap-2' role='radiogroup' aria-label='Options'>
+            <p className='m-0 text-sm font-semibold text-[var(--sea-ink)]'>
+              {t('product.options')}
+            </p>
+            <div className='mt-3 grid gap-2' role='radiogroup' aria-label={t('product.options')}>
               {product.variants.map((variant) => {
                 const selected = variant.id === variantId
                 return (
@@ -124,7 +131,7 @@ function ProductDetail() {
                     <span className='flex items-center gap-3 text-sm'>
                       {variant.priceCents != null && (
                         <span className='font-semibold text-[var(--sea-ink)]'>
-                          {formatUsd(variant.priceCents)}
+                          {price(variant.priceCents)}
                         </span>
                       )}
                       <span
@@ -132,7 +139,9 @@ function ProductDetail() {
                           variant.stock > 0 ? 'text-[var(--sea-ink-soft)]' : 'text-destructive'
                         }
                       >
-                        {variant.stock > 0 ? `${variant.stock} in stock` : 'Sold out'}
+                        {variant.stock > 0
+                          ? t('product.inStock', { count: variant.stock })
+                          : t('product.soldOut')}
                       </span>
                     </span>
                   </button>
@@ -143,7 +152,7 @@ function ProductDetail() {
 
           <div className='mt-6 flex flex-wrap items-center gap-3'>
             <label className='flex items-center gap-2 text-sm text-[var(--sea-ink-soft)]'>
-              Qty
+              {t('product.qty')}
               <input
                 type='number'
                 min={1}
@@ -161,17 +170,17 @@ function ProductDetail() {
               />
             </label>
             <Button type='button' disabled={!canAdd} onClick={addToCart}>
-              {canAdd ? 'Add to cart' : 'Sold out'}
+              {canAdd ? t('product.addToCart') : t('product.soldOut')}
             </Button>
             {added && (
               <Link to='/cart' className='text-sm underline'>
-                View cart
+                {t('product.viewCart')}
               </Link>
             )}
           </div>
 
           <p className='mt-6 whitespace-pre-line text-[var(--sea-ink-soft)]'>
-            {product.descriptionEn}
+            {localized({ en: product.descriptionEn, zh: product.descriptionZh })}
           </p>
         </div>
       </div>

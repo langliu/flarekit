@@ -3,10 +3,20 @@ import { and, asc, eq, inArray } from 'void/db'
 import { db } from 'void/db'
 
 import type { CartItem, CartLine, CartSummary } from './cart-types'
+import { convertCents } from './currency'
+import type { ServerPrefs } from './prefs-server'
 
 // Server-side source of truth for prices and stock; the browser cart only stores ids and quantities.
-export async function resolveCart(items: CartItem[]): Promise<CartSummary> {
-  if (items.length === 0) return { lines: [], subtotalCents: 0, itemCount: 0 }
+export async function resolveCart(items: CartItem[], prefs: ServerPrefs): Promise<CartSummary> {
+  if (items.length === 0) {
+    return {
+      lines: [],
+      currency: prefs.currency,
+      subtotalCents: 0,
+      subtotalBaseCents: 0,
+      itemCount: 0,
+    }
+  }
   const variantIds = items.map((item) => item.variantId)
   const rows = await db
     .select({
@@ -15,7 +25,8 @@ export async function resolveCart(items: CartItem[]): Promise<CartSummary> {
       sku: productVariant.sku,
       priceCents: productVariant.priceCents,
       stock: productVariant.stock,
-      productName: product.nameEn,
+      nameEn: product.nameEn,
+      nameZh: product.nameZh,
       productSlug: product.slug,
       productId: product.id,
       productPriceCents: product.priceCents,
@@ -39,14 +50,16 @@ export async function resolveCart(items: CartItem[]): Promise<CartSummary> {
 
   const rowByVariant = new Map(rows.map((row) => [row.variantId, row]))
   const lines: CartLine[] = []
+  let subtotalBaseCents = 0
   for (const item of items) {
     const row = rowByVariant.get(item.variantId)
     // Missing/unavailable variants are dropped so the displayed total matches what checkout can order.
     if (!row) continue
-    const unitPriceCents = row.priceCents ?? row.productPriceCents
+    const baseUnitCents = row.priceCents ?? row.productPriceCents
+    const unitPriceCents = convertCents(baseUnitCents, prefs.currency, prefs.rates)
     lines.push({
       variantId: row.variantId,
-      productName: row.productName,
+      productName: prefs.locale === 'zh' ? row.nameZh : row.nameEn,
       productSlug: row.productSlug,
       variantName: row.variantName,
       sku: row.sku,
@@ -56,11 +69,14 @@ export async function resolveCart(items: CartItem[]): Promise<CartSummary> {
       lineTotalCents: unitPriceCents * item.quantity,
       imageUrl: imageByProduct.get(row.productId) ?? null,
     })
+    subtotalBaseCents += baseUnitCents * item.quantity
   }
   const subtotalCents = lines.reduce((total, line) => total + line.lineTotalCents, 0)
   return {
     lines,
+    currency: prefs.currency,
     subtotalCents,
+    subtotalBaseCents,
     itemCount: lines.reduce((total, line) => total + line.quantity, 0),
   }
 }

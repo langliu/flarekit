@@ -39,6 +39,30 @@ function AdminLayout() {
           >
             Products
           </Link>
+          <Link
+            to='/admin/orders'
+            activeProps={{ className: 'underline' }}
+            className='no-underline'
+          >
+            Orders
+          </Link>
+          <Link
+            to='/admin/coupons'
+            activeProps={{ className: 'underline' }}
+            className='no-underline'
+          >
+            Coupons
+          </Link>
+          <Link to='/admin/pages' activeProps={{ className: 'underline' }} className='no-underline'>
+            Pages
+          </Link>
+          <Link
+            to='/admin/settings'
+            activeProps={{ className: 'underline' }}
+            className='no-underline'
+          >
+            Settings
+          </Link>
         </nav>
         <Outlet />
       </main>
