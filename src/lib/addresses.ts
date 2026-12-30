@@ -1,12 +1,12 @@
-import { address } from '@schema'
 import { createServerFn } from '@tanstack/react-start'
 import { and, eq } from 'void/db'
 import { db } from 'void/db'
 import { z } from 'zod'
 
-import { addressFieldsSchema } from './address'
-import { listUserAddresses, saveUserAddress } from './address-server'
-import { requireUser, withSession } from './session'
+import { address } from '#/db/schema'
+import { addressFieldsSchema } from '#/lib/address'
+import { listUserAddresses, saveUserAddress } from '#/lib/address-server'
+import { requireUser, withSession } from '#/lib/session'
 
 export const fetchAddresses = createServerFn({ method: 'GET' })
   .middleware([withSession])

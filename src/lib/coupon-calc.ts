@@ -1,5 +1,5 @@
-import { convertCents, type CurrencyRates } from './currency'
-import { formatUsd } from './format'
+import { convertCents, type CurrencyRates } from '#/lib/currency'
+import { formatUsd } from '#/lib/format'
 
 export type CouponType = 'percent' | 'fixed'
 

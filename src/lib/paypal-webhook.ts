@@ -1,9 +1,9 @@
-import { order } from '@schema'
 import { eq } from 'void/db'
 import { db } from 'void/db'
 
-import { markOrderPaid } from './order-server'
-import { capturePaypalOrder, getPaypalOrder, verifyPaypalWebhook } from './paypal'
+import { order } from '#/db/schema'
+import { markOrderPaid } from '#/lib/order-server'
+import { capturePaypalOrder, getPaypalOrder, verifyPaypalWebhook } from '#/lib/paypal'
 
 type WebhookEvent = {
   event_type?: string

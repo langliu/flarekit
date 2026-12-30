@@ -2,7 +2,7 @@ import { createServerFn } from '@tanstack/react-start'
 import { storage } from 'void/storage'
 import { z } from 'zod'
 
-import { requireAdmin, withSession } from './session'
+import { requireAdmin, withSession } from '#/lib/session'
 
 const IMAGE_TYPES = ['image/jpeg', 'image/png', 'image/webp', 'image/gif', 'image/avif'] as const
 const EXT_BY_TYPE: Record<(typeof IMAGE_TYPES)[number], string> = {
@@ -25,7 +25,7 @@ export const uploadProductImage = createServerFn({ method: 'POST' })
   .handler(async ({ data, context }) => {
     requireAdmin(context.session)
     const binary = atob(data.dataBase64)
-    if (binary.length > MAX_IMAGE_BYTES) throw new Error('Image must be 2 MB or smaller.')
+    if (binary.length > MAX_IMAGE_BYTES) throw new Error('admin.error.imageTooLarge')
     const bytes = new Uint8Array(binary.length)
     for (let i = 0; i < binary.length; i += 1) bytes[i] = binary.charCodeAt(i)
     const key = `products/${crypto.randomUUID()}.${EXT_BY_TYPE[data.contentType]}`

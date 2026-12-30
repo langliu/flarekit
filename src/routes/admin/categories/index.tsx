@@ -1,9 +1,9 @@
 import { createFileRoute, useRouter } from '@tanstack/react-router'
 import { useState } from 'react'
 
-import { Button } from '../../../components/ui/button'
-import { Input } from '../../../components/ui/input'
-import { Label } from '../../../components/ui/label'
+import { Button } from '#/components/ui/button'
+import { Input } from '#/components/ui/input'
+import { Label } from '#/components/ui/label'
 import {
   Table,
   TableBody,
@@ -11,9 +11,10 @@ import {
   TableHead,
   TableHeader,
   TableRow,
-} from '../../../components/ui/table'
-import { deleteCategory, fetchAdminCategories, saveCategory } from '../../../lib/admin-categories'
-import { SITE_NAME } from '../../../lib/site'
+} from '#/components/ui/table'
+import { deleteCategory, fetchAdminCategories, saveCategory } from '#/lib/admin-categories'
+import { useErrorMessage, useT } from '#/lib/prefs-context'
+import { SITE_NAME } from '#/lib/site'
 
 export const Route = createFileRoute('/admin/categories/')({
   head: () => ({ meta: [{ title: `Categories · Admin · ${SITE_NAME}` }] }),
@@ -26,6 +27,8 @@ type CategoryRow = Awaited<ReturnType<typeof fetchAdminCategories>>[number]
 function AdminCategories() {
   const categories = Route.useLoaderData()
   const router = useRouter()
+  const t = useT()
+  const errorMessage = useErrorMessage()
   const [editing, setEditing] = useState<CategoryRow | null>(null)
   const [slug, setSlug] = useState('')
   const [nameEn, setNameEn] = useState('')
@@ -69,31 +72,34 @@ function AdminCategories() {
       resetForm()
       await router.invalidate()
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : 'Could not save the category.')
+      setError(errorMessage(cause, 'admin.categories.saveFailed'))
     } finally {
       setPending(false)
     }
   }
 
   async function onDelete(item: CategoryRow) {
-    if (!window.confirm(`Delete category "${item.slug}"?`)) return
+    const message = t('admin.categories.deleteConfirm', { slug: item.slug })
+    if (!window.confirm(message)) return
     try {
       await deleteCategory({ data: { id: item.id } })
       if (editing?.id === item.id) resetForm()
       await router.invalidate()
     } catch (cause) {
-      window.alert(cause instanceof Error ? cause.message : 'Could not delete the category.')
+      window.alert(errorMessage(cause, 'admin.categories.deleteFailed'))
     }
   }
 
   return (
     <section>
-      <h1 className='m-0 text-2xl font-bold tracking-tight'>Categories</h1>
+      <h1 className='page-title m-0'>{t('admin.categories.title')}</h1>
 
-      <form onSubmit={onSubmit} className='mt-6 grid max-w-xl gap-4'>
-        <h2 className='m-0 text-lg font-semibold'>{editing ? 'Edit category' : 'New category'}</h2>
+      <form onSubmit={onSubmit} className='surface mt-6 grid max-w-xl gap-4 p-6'>
+        <h2 className='subsection-title m-0'>
+          {editing ? t('admin.categories.edit') : t('admin.categories.new')}
+        </h2>
         <div className='grid gap-2'>
-          <Label htmlFor='category-slug'>Slug</Label>
+          <Label htmlFor='category-slug'>{t('admin.common.slug')}</Label>
           <Input
             id='category-slug'
             value={slug}
@@ -103,7 +109,7 @@ function AdminCategories() {
           />
         </div>
         <div className='grid gap-2'>
-          <Label htmlFor='category-name-en'>Name (English)</Label>
+          <Label htmlFor='category-name-en'>{t('admin.common.nameEn')}</Label>
           <Input
             id='category-name-en'
             value={nameEn}
@@ -112,7 +118,7 @@ function AdminCategories() {
           />
         </div>
         <div className='grid gap-2'>
-          <Label htmlFor='category-name-zh'>Name (中文)</Label>
+          <Label htmlFor='category-name-zh'>{t('admin.common.nameZh')}</Label>
           <Input
             id='category-name-zh'
             value={nameZh}
@@ -121,7 +127,7 @@ function AdminCategories() {
           />
         </div>
         <div className='grid gap-2'>
-          <Label htmlFor='category-position'>Position</Label>
+          <Label htmlFor='category-position'>{t('admin.categories.position')}</Label>
           <Input
             id='category-position'
             type='number'
@@ -131,42 +137,46 @@ function AdminCategories() {
             onChange={(event) => setPosition(event.target.value)}
           />
         </div>
-        {error && <p className='text-destructive m-0 text-sm'>{error}</p>}
+        {error && <p className='text-danger m-0 text-sm'>{error}</p>}
         <div className='flex gap-2'>
           <Button type='submit' disabled={pending}>
-            {pending ? 'Saving…' : editing ? 'Save changes' : 'Create category'}
+            {pending
+              ? t('admin.common.saving')
+              : editing
+                ? t('admin.common.saveChanges')
+                : t('admin.categories.create')}
           </Button>
           {editing && (
             <Button type='button' variant='outline' onClick={resetForm}>
-              Cancel
+              {t('admin.common.cancel')}
             </Button>
           )}
         </div>
       </form>
 
-      <Table className='mt-8 w-full border-collapse text-sm'>
+      <Table className='mt-8'>
         <TableHeader>
-          <TableRow className='border-b border-[var(--line)] text-left text-[var(--sea-ink-soft)]'>
-            <TableHead className='py-2 font-medium'>Slug</TableHead>
-            <TableHead className='py-2 font-medium'>English</TableHead>
-            <TableHead className='py-2 font-medium'>中文</TableHead>
-            <TableHead className='py-2 font-medium'>Position</TableHead>
-            <TableHead className='py-2 font-medium'>Products</TableHead>
-            <TableHead className='py-2 font-medium'> </TableHead>
+          <TableRow className='text-left'>
+            <TableHead>{t('admin.common.slug')}</TableHead>
+            <TableHead>{t('admin.categories.english')}</TableHead>
+            <TableHead>{t('admin.categories.zh')}</TableHead>
+            <TableHead>{t('admin.categories.position')}</TableHead>
+            <TableHead>{t('admin.common.products')}</TableHead>
+            <TableHead> </TableHead>
           </TableRow>
         </TableHeader>
         <TableBody>
           {categories.map((item) => (
-            <TableRow key={item.id} className='border-b border-[var(--line)]'>
-              <TableCell className='py-2 font-mono'>{item.slug}</TableCell>
-              <TableCell className='py-2'>{item.nameEn}</TableCell>
-              <TableCell className='py-2'>{item.nameZh}</TableCell>
-              <TableCell className='py-2'>{item.position}</TableCell>
-              <TableCell className='py-2'>{item.productCount}</TableCell>
-              <TableCell className='py-2 text-right'>
+            <TableRow key={item.id}>
+              <TableCell className='font-mono'>{item.slug}</TableCell>
+              <TableCell>{item.nameEn}</TableCell>
+              <TableCell>{item.nameZh}</TableCell>
+              <TableCell>{item.position}</TableCell>
+              <TableCell>{item.productCount}</TableCell>
+              <TableCell className='text-right'>
                 <div className='flex justify-end gap-2'>
                   <Button type='button' variant='outline' size='sm' onClick={() => startEdit(item)}>
-                    Edit
+                    {t('admin.common.edit')}
                   </Button>
                   <Button
                     type='button'
@@ -174,7 +184,7 @@ function AdminCategories() {
                     size='sm'
                     onClick={() => onDelete(item)}
                   >
-                    Delete
+                    {t('admin.common.delete')}
                   </Button>
                 </div>
               </TableCell>
@@ -182,7 +192,9 @@ function AdminCategories() {
           ))}
         </TableBody>
       </Table>
-      {categories.length === 0 && <p className='mt-4 text-sm'>No categories yet.</p>}
+      {categories.length === 0 && (
+        <p className='muted mt-4 text-sm'>{t('admin.categories.noCategories')}</p>
+      )}
     </section>
   )
 }

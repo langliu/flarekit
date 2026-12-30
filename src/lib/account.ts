@@ -1,12 +1,12 @@
-import { account as authAccount, session as authSession, user } from '@schema'
 import { createServerFn } from '@tanstack/react-start'
 import { getRequest } from '@tanstack/react-start/server'
 import { eq } from 'void/db'
 import { db } from 'void/db'
 import { z } from 'zod'
 
-import { getAuth } from './auth'
-import { requireUser, withSession } from './session'
+import { account as authAccount, session as authSession, user } from '#/db/schema'
+import { getAuth } from '#/lib/auth'
+import { requireUser, withSession } from '#/lib/session'
 
 // Deletes the signed-in user after re-checking their password. Sessions and
 // credentials go first; addresses cascade from the user row, orders keep their

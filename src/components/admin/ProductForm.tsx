@@ -1,15 +1,22 @@
 import { useNavigate, useRouter } from '@tanstack/react-router'
 import { useState } from 'react'
 
-import { saveProduct } from '../../lib/admin-products'
-import type { AdminProductData, ProductCategoryOption, ProductInput } from '../../lib/product-input'
-import { uploadProductImage } from '../../lib/uploads'
-import { Button } from '../ui/button'
-import { Checkbox } from '../ui/checkbox'
-import { Input } from '../ui/input'
-import { Label } from '../ui/label'
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '../ui/select'
-import { Textarea } from '../ui/textarea'
+import { Button } from '#/components/ui/button'
+import { Checkbox } from '#/components/ui/checkbox'
+import { Input } from '#/components/ui/input'
+import { Label } from '#/components/ui/label'
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '#/components/ui/select'
+import { Textarea } from '#/components/ui/textarea'
+import { saveProduct } from '#/lib/admin-products'
+import { useErrorMessage, useT } from '#/lib/prefs-context'
+import type { AdminProductData, ProductCategoryOption, ProductInput } from '#/lib/product-input'
+import { uploadProductImage } from '#/lib/uploads'
 
 type VariantRow = { id?: string; name: string; sku: string; price: string; stock: string }
 
@@ -28,22 +35,6 @@ function Field(props: { label: string; children: React.ReactNode }) {
   )
 }
 
-// Server-function validator errors arrive as a JSON array of zod issues.
-function saveErrorMessage(cause: unknown): string {
-  if (!(cause instanceof Error)) return 'Could not save the product.'
-  if (!cause.message.startsWith('[')) return cause.message
-  try {
-    const issues: { path?: (string | number)[]; message: string }[] = JSON.parse(cause.message)
-    return issues
-      .map((issue) =>
-        issue.path?.length ? `${issue.path.join('.')}: ${issue.message}` : issue.message,
-      )
-      .join('; ')
-  } catch {
-    return cause.message
-  }
-}
-
 export function ProductForm(props: {
   categories: ProductCategoryOption[]
   product: AdminProductData | null
@@ -51,6 +42,8 @@ export function ProductForm(props: {
   const { categories, product } = props
   const navigate = useNavigate()
   const router = useRouter()
+  const t = useT()
+  const errorMessage = useErrorMessage()
   const [slug, setSlug] = useState(product?.slug ?? '')
   const [categoryId, setCategoryId] = useState(product?.categoryId ?? categories[0]?.id ?? '')
   const [status, setStatus] = useState<'draft' | 'active'>(product?.status ?? 'draft')
@@ -70,13 +63,13 @@ export function ProductForm(props: {
       sku: variant.sku,
       price: toDollars(variant.priceCents),
       stock: String(variant.stock),
-    })) ?? [{ name: 'Default', sku: '', price: '', stock: '0' }],
+    })) ?? [{ name: t('admin.products.defaultVariant'), sku: '', price: '', stock: '0' }],
   )
   const [error, setError] = useState<string | null>(null)
   const [pending, setPending] = useState(false)
 
   if (categories.length === 0) {
-    return <p className='text-sm'>Add a category to the database before creating products.</p>
+    return <p className='text-sm'>{t('admin.products.addCategoryFirst')}</p>
   }
 
   const updateVariant = (index: number, patch: Partial<VariantRow>) => {
@@ -95,14 +88,14 @@ export function ProductForm(props: {
         const dataBase64 = await new Promise<string>((resolve, reject) => {
           const reader = new FileReader()
           reader.onload = () => resolve(String(reader.result).split(',')[1] ?? '')
-          reader.onerror = () => reject(new Error(`Could not read ${file.name}.`))
+          reader.onerror = () => reject(new Error(`admin.products.imageReadFailed|${file.name}`))
           reader.readAsDataURL(file)
         })
         const { url } = await uploadProductImage({ data: { contentType, dataBase64 } })
         setImages((current) => (current.trim() ? `${current.trim()}\n${url}` : url))
       }
     } catch (cause) {
-      setError(saveErrorMessage(cause))
+      setError(errorMessage(cause, 'admin.products.saveFailed'))
     } finally {
       setUploading(false)
     }
@@ -112,9 +105,9 @@ export function ProductForm(props: {
     event.preventDefault()
     const priceCents = toCents(price)
     const compareAtCents = compareAt.trim() === '' ? null : toCents(compareAt)
-    if (Number.isNaN(priceCents)) return setError('Price must be a non-negative dollar amount.')
+    if (Number.isNaN(priceCents)) return setError(t('admin.products.priceInvalid'))
     if (compareAtCents !== null && Number.isNaN(compareAtCents)) {
-      return setError('Compare-at price must be empty or a non-negative dollar amount.')
+      return setError(t('admin.products.compareAtInvalid'))
     }
 
     const parsedVariants: ProductInput['variants'] = []
@@ -122,10 +115,10 @@ export function ProductForm(props: {
       const variantPrice = row.price.trim() === '' ? null : toCents(row.price)
       const stock = Number(row.stock)
       if (variantPrice !== null && Number.isNaN(variantPrice)) {
-        return setError(`Variant "${row.name || row.sku}": price must be empty or a dollar amount.`)
+        return setError(t('admin.products.variantPriceInvalid', { name: row.name || row.sku }))
       }
       if (!Number.isInteger(stock) || stock < 0) {
-        return setError(`Variant "${row.name || row.sku}": stock must be a whole number.`)
+        return setError(t('admin.products.variantStockInvalid', { name: row.name || row.sku }))
       }
       parsedVariants.push({
         id: row.id,
@@ -162,23 +155,23 @@ export function ProductForm(props: {
       await router.invalidate()
       navigate({ to: '/admin/products' })
     } catch (cause) {
-      setError(saveErrorMessage(cause))
+      setError(errorMessage(cause, 'admin.products.saveFailed'))
     } finally {
       setPending(false)
     }
   }
 
   return (
-    <form className='grid max-w-2xl gap-4' onSubmit={onSubmit}>
+    <form className='surface grid max-w-2xl gap-4 p-6' onSubmit={onSubmit}>
       <div className='grid gap-4 sm:grid-cols-2'>
-        <Field label='Name (English)'>
+        <Field label={t('admin.common.nameEn')}>
           <Input value={nameEn} onChange={(e) => setNameEn(e.target.value)} required />
         </Field>
-        <Field label='Name (中文)'>
+        <Field label={t('admin.common.nameZh')}>
           <Input value={nameZh} onChange={(e) => setNameZh(e.target.value)} required />
         </Field>
       </div>
-      <Field label='Slug'>
+      <Field label={t('admin.common.slug')}>
         <Input
           value={slug}
           onChange={(e) => setSlug(e.target.value)}
@@ -188,7 +181,7 @@ export function ProductForm(props: {
         />
       </Field>
       <div className='grid gap-4 sm:grid-cols-2'>
-        <Field label='Category'>
+        <Field label={t('admin.products.category')}>
           <Select
             items={categories.map((option) => ({ value: option.id, label: option.nameEn }))}
             value={categoryId}
@@ -206,11 +199,11 @@ export function ProductForm(props: {
             </SelectContent>
           </Select>
         </Field>
-        <Field label='Status'>
+        <Field label={t('admin.common.status')}>
           <Select
             items={[
-              { value: 'draft', label: 'Draft' },
-              { value: 'active', label: 'Active' },
+              { value: 'draft', label: t('admin.products.draft') },
+              { value: 'active', label: t('admin.products.active') },
             ]}
             value={status}
             onValueChange={(value) => value && setStatus(value as 'draft' | 'active')}
@@ -219,14 +212,14 @@ export function ProductForm(props: {
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
-              <SelectItem value='draft'>Draft</SelectItem>
-              <SelectItem value='active'>Active</SelectItem>
+              <SelectItem value='draft'>{t('admin.products.draft')}</SelectItem>
+              <SelectItem value='active'>{t('admin.products.active')}</SelectItem>
             </SelectContent>
           </Select>
         </Field>
       </div>
       <div className='grid gap-4 sm:grid-cols-2'>
-        <Field label='Price (USD)'>
+        <Field label={t('admin.products.priceUsd')}>
           <Input
             value={price}
             onChange={(e) => setPrice(e.target.value)}
@@ -235,7 +228,7 @@ export function ProductForm(props: {
             required
           />
         </Field>
-        <Field label='Compare-at price (USD, optional)'>
+        <Field label={t('admin.products.compareAt')}>
           <Input
             value={compareAt}
             onChange={(e) => setCompareAt(e.target.value)}
@@ -246,23 +239,23 @@ export function ProductForm(props: {
       </div>
       <label className='flex items-center gap-2 text-sm'>
         <Checkbox checked={featured} onCheckedChange={(checked) => setFeatured(checked === true)} />
-        Featured on the home page
+        {t('admin.products.featuredHome')}
       </label>
-      <Field label='Description (English)'>
+      <Field label={t('admin.common.descriptionEn')}>
         <Textarea
           className='min-h-24'
           value={descriptionEn}
           onChange={(e) => setDescriptionEn(e.target.value)}
         />
       </Field>
-      <Field label='Description (中文)'>
+      <Field label={t('admin.common.descriptionZh')}>
         <Textarea
           className='min-h-24'
           value={descriptionZh}
           onChange={(e) => setDescriptionZh(e.target.value)}
         />
       </Field>
-      <Field label='Image URLs (one per line)'>
+      <Field label={t('admin.products.images')}>
         <Textarea
           className='min-h-24 font-mono'
           value={images}
@@ -278,41 +271,41 @@ export function ProductForm(props: {
             onChange={onUploadImages}
             className='w-auto'
           />
-          {uploading && <span>Uploading…</span>}
+          {uploading && <span>{t('admin.products.uploading')}</span>}
         </label>
       </Field>
 
       <fieldset className='grid gap-3'>
-        <legend className='mb-1 text-sm font-medium'>Variants</legend>
+        <legend className='mb-1 text-sm font-medium'>{t('admin.products.variants')}</legend>
         {variants.map((row, index) => (
           <div
             key={row.id ?? `new-${index}`}
             className='grid gap-2 sm:grid-cols-[1fr_1fr_100px_80px_auto]'
           >
             <Input
-              aria-label={`Variant ${index + 1} name`}
-              placeholder='Name'
+              aria-label={t('admin.products.variantAriaName', { index: index + 1 })}
+              placeholder={t('admin.products.variantName')}
               value={row.name}
               onChange={(e) => updateVariant(index, { name: e.target.value })}
               required
             />
             <Input
-              aria-label={`Variant ${index + 1} SKU`}
-              placeholder='SKU'
+              aria-label={t('admin.products.variantAriaSku', { index: index + 1 })}
+              placeholder={t('admin.products.variantSku')}
               value={row.sku}
               onChange={(e) => updateVariant(index, { sku: e.target.value })}
               required
             />
             <Input
-              aria-label={`Variant ${index + 1} price`}
-              placeholder='Price'
+              aria-label={t('admin.products.variantAriaPrice', { index: index + 1 })}
+              placeholder={t('admin.products.variantPrice')}
               inputMode='decimal'
               value={row.price}
               onChange={(e) => updateVariant(index, { price: e.target.value })}
             />
             <Input
-              aria-label={`Variant ${index + 1} stock`}
-              placeholder='Stock'
+              aria-label={t('admin.products.variantAriaStock', { index: index + 1 })}
+              placeholder={t('admin.products.variantStock')}
               type='number'
               min={0}
               value={row.stock}
@@ -326,7 +319,7 @@ export function ProductForm(props: {
               disabled={variants.length === 1}
               onClick={() => setVariants((rows) => rows.filter((_, i) => i !== index))}
             >
-              Remove
+              {t('admin.products.removeVariant')}
             </Button>
           </div>
         ))}
@@ -339,22 +332,22 @@ export function ProductForm(props: {
               setVariants((rows) => [...rows, { name: '', sku: '', price: '', stock: '0' }])
             }
           >
-            Add variant
+            {t('admin.products.addVariant')}
           </Button>
         </div>
       </fieldset>
 
       {error && (
-        <p role='alert' className='text-destructive m-0 text-sm'>
+        <p role='alert' className='text-danger m-0 text-sm'>
           {error}
         </p>
       )}
       <div className='flex gap-2'>
         <Button type='submit' disabled={pending}>
-          {product ? 'Save changes' : 'Create product'}
+          {product ? t('admin.common.saveChanges') : t('admin.products.create')}
         </Button>
         <Button type='button' variant='outline' onClick={() => navigate({ to: '/admin/products' })}>
-          Cancel
+          {t('admin.common.cancel')}
         </Button>
       </div>
     </form>

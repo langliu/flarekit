@@ -1,8 +1,9 @@
 import { createFileRoute, notFound } from '@tanstack/react-router'
 
-import { ProductForm } from '../../../components/admin/ProductForm'
-import { fetchAdminProduct } from '../../../lib/admin-products'
-import { SITE_NAME } from '../../../lib/site'
+import { ProductForm } from '#/components/admin/ProductForm'
+import { fetchAdminProduct } from '#/lib/admin-products'
+import { useT } from '#/lib/prefs-context'
+import { SITE_NAME } from '#/lib/site'
 
 export const Route = createFileRoute('/admin/products/$id')({
   loader: async ({ params }) => {
@@ -18,10 +19,11 @@ export const Route = createFileRoute('/admin/products/$id')({
 
 function EditProduct() {
   const { categories, product } = Route.useLoaderData()
+  const t = useT()
 
   return (
     <section>
-      <h1 className='m-0 mb-6 text-2xl font-bold tracking-tight'>Edit product</h1>
+      <h1 className='page-title m-0 mb-6'>{t('admin.products.edit')}</h1>
       <ProductForm categories={categories} product={product} />
     </section>
   )

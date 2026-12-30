@@ -1,6 +1,6 @@
 import { Link, createFileRoute, useRouter } from '@tanstack/react-router'
 
-import { Button } from '../../../components/ui/button'
+import { Button } from '#/components/ui/button'
 import {
   Table,
   TableHeader,
@@ -8,10 +8,11 @@ import {
   TableRow,
   TableHead,
   TableCell,
-} from '../../../components/ui/table'
-import { deleteProduct, fetchAdminProducts } from '../../../lib/admin-products'
-import { formatUsd } from '../../../lib/format'
-import { SITE_NAME } from '../../../lib/site'
+} from '#/components/ui/table'
+import { deleteProduct, fetchAdminProducts } from '#/lib/admin-products'
+import { formatUsd } from '#/lib/format'
+import { useT } from '#/lib/prefs-context'
+import { SITE_NAME } from '#/lib/site'
 
 export const Route = createFileRoute('/admin/products/')({
   head: () => ({ meta: [{ title: `Products · Admin · ${SITE_NAME}` }] }),
@@ -22,9 +23,10 @@ export const Route = createFileRoute('/admin/products/')({
 function AdminProducts() {
   const products = Route.useLoaderData()
   const router = useRouter()
+  const t = useT()
 
   async function onDelete(id: string, name: string) {
-    if (!window.confirm(`Delete "${name}"? This cannot be undone.`)) return
+    if (!window.confirm(t('admin.products.deleteConfirm', { name }))) return
     await deleteProduct({ data: { id } })
     await router.invalidate()
   }
@@ -32,58 +34,60 @@ function AdminProducts() {
   return (
     <section>
       <div className='flex items-center justify-between gap-4'>
-        <h1 className='m-0 text-2xl font-bold tracking-tight'>Products</h1>
-        <Button render={<Link to='/admin/products/new' />}>New product</Button>
+        <h1 className='page-title m-0'>{t('admin.products.title')}</h1>
+        <Button render={<Link to='/admin/products/new' />}>{t('admin.products.new')}</Button>
       </div>
-      <Table className='mt-6 w-full border-collapse text-sm'>
+      <Table className='mt-6'>
         <TableHeader>
-          <TableRow className='border-b border-[var(--line)] text-left text-[var(--sea-ink-soft)]'>
-            <TableHead className='py-2 font-medium'> </TableHead>
-            <TableHead className='py-2 font-medium'>Name</TableHead>
-            <TableHead className='py-2 font-medium'>Status</TableHead>
-            <TableHead className='py-2 font-medium'>Category</TableHead>
-            <TableHead className='py-2 font-medium'>Price</TableHead>
-            <TableHead className='py-2 font-medium'>Stock</TableHead>
-            <TableHead className='py-2 font-medium'> </TableHead>
+          <TableRow className='text-left'>
+            <TableHead> </TableHead>
+            <TableHead>{t('admin.products.name')}</TableHead>
+            <TableHead>{t('admin.common.status')}</TableHead>
+            <TableHead>{t('admin.products.category')}</TableHead>
+            <TableHead>{t('admin.products.price')}</TableHead>
+            <TableHead>{t('admin.dashboard.stock')}</TableHead>
+            <TableHead> </TableHead>
           </TableRow>
         </TableHeader>
         <TableBody>
           {products.map((product) => (
-            <TableRow key={product.id} className='border-b border-[var(--line)]'>
-              <TableCell className='py-2'>
+            <TableRow key={product.id}>
+              <TableCell>
                 {product.imageUrl ? (
                   <img src={product.imageUrl} alt='' className='size-10 rounded object-cover' />
                 ) : (
                   <div className='bg-muted size-10 rounded' />
                 )}
               </TableCell>
-              <TableCell className='py-2'>
-                <Link to='/admin/products/$id' params={{ id: product.id }} className='underline'>
+              <TableCell>
+                <Link to='/admin/products/$id' params={{ id: product.id }} className='text-link'>
                   {product.nameEn}
                 </Link>
                 {product.featured && (
-                  <span className='ml-2 text-xs text-[var(--sea-ink-soft)]'>Featured</span>
+                  <span className='text-ink-soft ml-2 text-xs'>{t('admin.products.featured')}</span>
                 )}
               </TableCell>
-              <TableCell className='py-2 capitalize'>{product.status}</TableCell>
-              <TableCell className='py-2'>{product.categoryNameEn}</TableCell>
-              <TableCell className='py-2'>{formatUsd(product.priceCents)}</TableCell>
-              <TableCell className='py-2'>{product.stock}</TableCell>
-              <TableCell className='py-2 text-right'>
+              <TableCell className='capitalize'>{product.status}</TableCell>
+              <TableCell>{product.categoryNameEn}</TableCell>
+              <TableCell>{formatUsd(product.priceCents)}</TableCell>
+              <TableCell>{product.stock}</TableCell>
+              <TableCell className='text-right'>
                 <Button
                   type='button'
                   variant='destructive'
                   size='sm'
                   onClick={() => onDelete(product.id, product.nameEn)}
                 >
-                  Delete
+                  {t('admin.common.delete')}
                 </Button>
               </TableCell>
             </TableRow>
           ))}
         </TableBody>
       </Table>
-      {products.length === 0 && <p className='mt-4 text-sm'>No products yet.</p>}
+      {products.length === 0 && (
+        <p className='muted mt-4 text-sm'>{t('admin.products.noProducts')}</p>
+      )}
     </section>
   )
 }

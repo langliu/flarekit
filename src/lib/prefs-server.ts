@@ -1,10 +1,10 @@
-import { setting } from '@schema'
 import { getCookie } from '@tanstack/react-start/server'
 import { eq } from 'void/db'
 import { db } from 'void/db'
 
-import { type CurrencyRates, DEFAULT_RATES, isCurrencyCode, normalizeRates } from './currency'
-import { type Locale, isLocale } from './i18n'
+import { setting } from '#/db/schema'
+import { type CurrencyRates, DEFAULT_RATES, isCurrencyCode, normalizeRates } from '#/lib/currency'
+import { type Locale, isLocale } from '#/lib/i18n'
 
 export async function getRates(): Promise<CurrencyRates> {
   const [row] = await db.select().from(setting).where(eq(setting.key, 'currency_rates')).limit(1)

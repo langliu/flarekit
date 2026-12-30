@@ -1,11 +1,12 @@
 import { createFileRoute, useRouter } from '@tanstack/react-router'
 import { useState } from 'react'
 
-import { Button } from '../../../components/ui/button'
-import { Input } from '../../../components/ui/input'
-import { Label } from '../../../components/ui/label'
-import { fetchSettings, saveRates, saveShopSettings } from '../../../lib/admin-settings'
-import { SITE_NAME } from '../../../lib/site'
+import { Button } from '#/components/ui/button'
+import { Input } from '#/components/ui/input'
+import { Label } from '#/components/ui/label'
+import { fetchSettings, saveRates, saveShopSettings } from '#/lib/admin-settings'
+import { useErrorMessage, useT } from '#/lib/prefs-context'
+import { SITE_NAME } from '#/lib/site'
 
 export const Route = createFileRoute('/admin/settings/')({
   head: () => ({ meta: [{ title: `Settings · Admin · ${SITE_NAME}` }] }),
@@ -16,6 +17,8 @@ export const Route = createFileRoute('/admin/settings/')({
 function AdminSettings() {
   const { rates, shop } = Route.useLoaderData()
   const router = useRouter()
+  const t = useT()
+  const errorMessage = useErrorMessage()
   const [cny, setCny] = useState(String(rates.CNY))
   const [eur, setEur] = useState(String(rates.EUR))
   const [gbp, setGbp] = useState(String(rates.GBP))
@@ -32,7 +35,7 @@ function AdminSettings() {
       JPY: Number(jpy),
     }
     if (Object.values(payload).some((value) => !Number.isFinite(value) || value <= 0)) {
-      setMessage('All rates must be positive numbers.')
+      setMessage(t('admin.settings.ratesInvalid'))
       return
     }
     setPending(true)
@@ -40,9 +43,9 @@ function AdminSettings() {
     try {
       await saveRates({ data: payload })
       await router.invalidate()
-      setMessage('Saved.')
+      setMessage(t('admin.settings.saved'))
     } catch (cause) {
-      setMessage(cause instanceof Error ? cause.message : 'Could not save settings.')
+      setMessage(errorMessage(cause, 'admin.settings.saveFailed'))
     } finally {
       setPending(false)
     }
@@ -50,17 +53,14 @@ function AdminSettings() {
 
   return (
     <section>
-      <h1 className='m-0 text-2xl font-bold tracking-tight'>Settings</h1>
-      <p className='mt-2 max-w-xl text-sm text-[var(--sea-ink-soft)]'>
-        Product prices are stored in USD. These rates convert display and checkout prices into the
-        other shop currencies (1 USD = rate).
-      </p>
-      <form onSubmit={onSubmit} className='mt-6 grid max-w-xl gap-3 sm:grid-cols-2'>
-        <div className='grid gap-1'>
-          <Label htmlFor='rate-usd'>USD (base)</Label>
+      <h1 className='page-title m-0'>{t('admin.settings.title')}</h1>
+      <p className='text-ink-soft mt-2 max-w-xl text-sm'>{t('admin.settings.intro')}</p>
+      <form onSubmit={onSubmit} className='surface mt-6 grid max-w-xl gap-4 p-6 sm:grid-cols-2'>
+        <div className='grid gap-2'>
+          <Label htmlFor='rate-usd'>{t('admin.settings.usdBase')}</Label>
           <Input id='rate-usd' value='1' disabled />
         </div>
-        <div className='grid gap-1'>
+        <div className='grid gap-2'>
           <Label htmlFor='rate-cny'>CNY</Label>
           <Input
             id='rate-cny'
@@ -69,7 +69,7 @@ function AdminSettings() {
             inputMode='decimal'
           />
         </div>
-        <div className='grid gap-1'>
+        <div className='grid gap-2'>
           <Label htmlFor='rate-eur'>EUR</Label>
           <Input
             id='rate-eur'
@@ -78,7 +78,7 @@ function AdminSettings() {
             inputMode='decimal'
           />
         </div>
-        <div className='grid gap-1'>
+        <div className='grid gap-2'>
           <Label htmlFor='rate-gbp'>GBP</Label>
           <Input
             id='rate-gbp'
@@ -87,7 +87,7 @@ function AdminSettings() {
             inputMode='decimal'
           />
         </div>
-        <div className='grid gap-1'>
+        <div className='grid gap-2'>
           <Label htmlFor='rate-jpy'>JPY</Label>
           <Input
             id='rate-jpy'
@@ -98,9 +98,9 @@ function AdminSettings() {
         </div>
         <div className='flex items-end gap-3 sm:col-span-2'>
           <Button type='submit' disabled={pending}>
-            {pending ? 'Saving…' : 'Save rates'}
+            {pending ? t('admin.common.saving') : t('admin.settings.saveRates')}
           </Button>
-          {message && <span className='text-sm text-[var(--sea-ink-soft)]'>{message}</span>}
+          {message && <span className='text-ink-soft text-sm'>{message}</span>}
         </div>
       </form>
 
@@ -120,6 +120,8 @@ function ShopSettingsForm({
   initialTax: number
 }) {
   const router = useRouter()
+  const t = useT()
+  const errorMessage = useErrorMessage()
   const [shipping, setShipping] = useState((initialShipping / 100).toFixed(2))
   const [tax, setTax] = useState(String(initialTax))
   const [pending, setPending] = useState(false)
@@ -130,11 +132,11 @@ function ShopSettingsForm({
     const shippingValue = Number(shipping)
     const taxValue = Number(tax)
     if (!Number.isFinite(shippingValue) || shippingValue < 0) {
-      setMessage('Shipping must be zero or more.')
+      setMessage(t('admin.settings.shippingInvalid'))
       return
     }
     if (!Number.isFinite(taxValue) || taxValue < 0 || taxValue > 100) {
-      setMessage('Tax must be between 0 and 100.')
+      setMessage(t('admin.settings.taxInvalid'))
       return
     }
     setPending(true)
@@ -147,26 +149,22 @@ function ShopSettingsForm({
         },
       })
       await router.invalidate()
-      setMessage('Saved.')
+      setMessage(t('admin.settings.saved'))
     } catch (cause) {
-      setMessage(cause instanceof Error ? cause.message : 'Could not save settings.')
+      setMessage(errorMessage(cause, 'admin.settings.saveFailed'))
     } finally {
       setPending(false)
     }
   }
 
   return (
-    <form
-      onSubmit={onSubmit}
-      className='mt-10 grid max-w-xl gap-3 border-t border-[var(--line)] pt-6 sm:grid-cols-2'
-    >
-      <h2 className='m-0 text-lg font-bold sm:col-span-2'>Shipping &amp; tax</h2>
-      <p className='m-0 text-sm text-[var(--sea-ink-soft)] sm:col-span-2'>
-        Flat shipping is stored in USD and converted to the shopper's currency. Tax is a percentage
-        of (subtotal − discount + shipping).
+    <form onSubmit={onSubmit} className='surface mt-6 grid max-w-xl gap-4 p-6 sm:grid-cols-2'>
+      <h2 className='subsection-title m-0 sm:col-span-2'>{t('admin.settings.shippingTax')}</h2>
+      <p className='text-ink-soft m-0 text-sm sm:col-span-2'>
+        {t('admin.settings.shippingTaxHint')}
       </p>
-      <div className='grid gap-1'>
-        <Label htmlFor='shop-shipping'>Flat shipping (USD)</Label>
+      <div className='grid gap-2'>
+        <Label htmlFor='shop-shipping'>{t('admin.settings.flatShipping')}</Label>
         <Input
           id='shop-shipping'
           value={shipping}
@@ -174,8 +172,8 @@ function ShopSettingsForm({
           inputMode='decimal'
         />
       </div>
-      <div className='grid gap-1'>
-        <Label htmlFor='shop-tax'>Tax rate (%)</Label>
+      <div className='grid gap-2'>
+        <Label htmlFor='shop-tax'>{t('admin.settings.taxRate')}</Label>
         <Input
           id='shop-tax'
           value={tax}
@@ -185,9 +183,9 @@ function ShopSettingsForm({
       </div>
       <div className='flex items-end gap-3 sm:col-span-2'>
         <Button type='submit' disabled={pending}>
-          {pending ? 'Saving…' : 'Save shipping & tax'}
+          {pending ? t('admin.common.saving') : t('admin.settings.saveShippingTax')}
         </Button>
-        {message && <span className='text-sm text-[var(--sea-ink-soft)]'>{message}</span>}
+        {message && <span className='text-ink-soft text-sm'>{message}</span>}
       </div>
     </form>
   )

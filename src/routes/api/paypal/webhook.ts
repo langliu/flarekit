@@ -1,6 +1,6 @@
 import { createFileRoute } from '@tanstack/react-router'
 
-import { handlePaypalWebhook } from '../../../lib/paypal-webhook'
+import { handlePaypalWebhook } from '#/lib/paypal-webhook'
 
 export const Route = createFileRoute('/api/paypal/webhook')({
   server: {

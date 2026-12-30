@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vite-plus/test'
 
-import { convertCents, DEFAULT_RATES, isCurrencyCode, normalizeRates } from './currency'
+import { convertCents, DEFAULT_RATES, isCurrencyCode, normalizeRates } from '#/lib/currency'
 
 describe('currency', () => {
   it('recognizes supported currency codes', () => {

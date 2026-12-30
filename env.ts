@@ -8,4 +8,5 @@ export default defineEnv({
   PAYPAL_WEBHOOK_ID: string().optional(),
   RESEND_API_KEY: string().optional(),
   EMAIL_FROM: string().optional(),
+  ADMIN_HOST: string().optional(),
 })

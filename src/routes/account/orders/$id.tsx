@@ -7,11 +7,11 @@ import {
   TableRow,
   TableHead,
   TableCell,
-} from '../../../components/ui/table'
-import { fetchMyOrder } from '../../../lib/checkout'
-import { formatMoney } from '../../../lib/format'
-import { useT } from '../../../lib/prefs-context'
-import { SITE_NAME } from '../../../lib/site'
+} from '#/components/ui/table'
+import { fetchMyOrder } from '#/lib/checkout'
+import { formatMoney } from '#/lib/format'
+import { useT } from '#/lib/prefs-context'
+import { SITE_NAME } from '#/lib/site'
 
 export const Route = createFileRoute('/account/orders/$id')({
   loader: async ({ params }) => {
@@ -32,82 +32,86 @@ function AccountOrderDetail() {
   return (
     <section>
       <p className='m-0 text-sm'>
-        <Link to='/account' className='text-[var(--sea-ink-soft)] underline'>
+        <Link to='/account' className='text-link'>
           {t('account.back')}
         </Link>
       </p>
-      <h1 className='m-0 mt-3 text-2xl font-bold tracking-tight'>{t('account.orderTitle')}</h1>
-      <p className='m-0 mt-1 font-mono text-sm text-[var(--sea-ink-soft)]'>{order.id}</p>
+      <h1 className='page-title m-0 mt-4'>{t('account.orderTitle')}</h1>
+      <p className='muted m-0 mt-2 font-mono text-sm'>#{order.id}</p>
 
-      <dl className='mt-6 grid max-w-xl gap-2 text-sm'>
-        <div className='flex gap-3'>
-          <dt className='w-28 text-[var(--sea-ink-soft)]'>{t('account.placed')}</dt>
+      <dl className='surface m-0 mt-8 grid gap-4 p-6 text-sm'>
+        <div className='grid gap-1 sm:grid-cols-[160px_1fr]'>
+          <dt className='muted'>{t('account.placed')}</dt>
           <dd className='m-0'>{new Date(order.createdAt).toLocaleString()}</dd>
         </div>
-        <div className='flex gap-3'>
-          <dt className='w-28 text-[var(--sea-ink-soft)]'>{t('account.status')}</dt>
-          <dd className='m-0 font-semibold'>{order.status}</dd>
+        <div className='grid gap-1 sm:grid-cols-[160px_1fr]'>
+          <dt className='muted'>{t('account.status')}</dt>
+          <dd className='text-ink m-0 font-medium capitalize'>{order.status}</dd>
         </div>
         {order.trackingNumber && (
-          <div className='flex gap-3'>
-            <dt className='w-28 shrink-0 text-[var(--sea-ink-soft)]'>{t('account.tracking')}</dt>
+          <div className='grid gap-1 sm:grid-cols-[160px_1fr]'>
+            <dt className='muted'>{t('account.tracking')}</dt>
             <dd className='m-0 font-mono'>{order.trackingNumber}</dd>
           </div>
         )}
         {order.shippingAddress && (
-          <div className='flex gap-3'>
-            <dt className='w-28 shrink-0 text-[var(--sea-ink-soft)]'>{t('account.shipping')}</dt>
+          <div className='grid gap-1 sm:grid-cols-[160px_1fr]'>
+            <dt className='muted'>{t('account.shipping')}</dt>
             <dd className='m-0 whitespace-pre-line'>{order.shippingAddress}</dd>
           </div>
         )}
       </dl>
 
       {order.status === 'pending' && order.paypalOrderId && (
-        <p className='mt-4 text-sm text-[var(--sea-ink-soft)]'>
+        <p className='muted mt-4 text-sm'>
           {t('account.paymentNotCompleted')}{' '}
           <Link
             to='/checkout/success'
             search={{ token: order.paypalOrderId }}
-            className='underline'
+            className='text-link'
           >
             {t('account.checkPayment')}
           </Link>
         </p>
       )}
 
-      <Table className='mt-8 w-full max-w-xl border-collapse text-sm'>
+      <h2 className='section-title m-0 mt-8'>{t('account.orders')}</h2>
+      <Table className='mt-4'>
         <TableHeader>
-          <TableRow className='border-b border-[var(--line)] text-left text-[var(--sea-ink-soft)]'>
-            <TableHead className='py-2 font-medium'>{t('account.product')}</TableHead>
-            <TableHead className='py-2 font-medium'>{t('account.variant')}</TableHead>
-            <TableHead className='py-2 font-medium'>{t('account.qty')}</TableHead>
-            <TableHead className='py-2 text-right font-medium'>{t('account.total')}</TableHead>
+          <TableRow>
+            <TableHead>{t('account.product')}</TableHead>
+            <TableHead>{t('account.variant')}</TableHead>
+            <TableHead>{t('account.qty')}</TableHead>
+            <TableHead className='text-right'>{t('account.total')}</TableHead>
           </TableRow>
         </TableHeader>
         <TableBody>
           {order.items.map((item) => (
-            <TableRow key={item.id} className='border-b border-[var(--line)]'>
-              <TableCell className='py-2'>
+            <TableRow key={item.id}>
+              <TableCell>
                 <Link
                   to='/products/$slug'
                   params={{ slug: item.productSlug }}
-                  className='underline'
+                  className='text-ink hover:text-brand font-medium'
                 >
                   {item.productName}
                 </Link>
               </TableCell>
-              <TableCell className='py-2'>{item.variantName}</TableCell>
-              <TableCell className='py-2'>{item.quantity}</TableCell>
-              <TableCell className='py-2 text-right'>
+              <TableCell className='muted'>{item.variantName}</TableCell>
+              <TableCell className='price'>{item.quantity}</TableCell>
+              <TableCell className='price text-right'>
                 {formatMoney(item.lineTotalCents, order.currency)}
               </TableCell>
             </TableRow>
           ))}
         </TableBody>
       </Table>
-      <p className='mt-4 text-right font-semibold'>
-        {t('account.total')}: {formatMoney(order.totalCents, order.currency)}
-      </p>
+      <div className='price mt-6 flex items-baseline justify-end gap-3 text-sm'>
+        <span className='muted'>{t('account.total')}</span>
+        <span className='text-lg font-semibold'>
+          {formatMoney(order.totalCents, order.currency)}
+        </span>
+      </div>
     </section>
   )
 }

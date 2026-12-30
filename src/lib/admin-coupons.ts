@@ -1,10 +1,10 @@
-import { coupon } from '@schema'
 import { createServerFn } from '@tanstack/react-start'
 import { desc, eq } from 'void/db'
 import { db } from 'void/db'
 import { z } from 'zod'
 
-import { requireAdmin, withSession } from './session'
+import { coupon } from '#/db/schema'
+import { requireAdmin, withSession } from '#/lib/session'
 
 export const couponInputSchema = z
   .object({
@@ -22,7 +22,7 @@ export const couponInputSchema = z
     expiresAt: z.string().nullable(),
   })
   .refine((input) => input.type !== 'percent' || input.value <= 100, {
-    message: 'Percent value must be between 1 and 100.',
+    message: 'admin.error.percentRange',
     path: ['value'],
   })
 
@@ -43,7 +43,7 @@ export const createCoupon = createServerFn({ method: 'POST' })
       .from(coupon)
       .where(eq(coupon.code, data.code))
       .limit(1)
-    if (existing) throw new Error('A coupon with this code already exists.')
+    if (existing) throw new Error('admin.error.couponExists')
     await db.insert(coupon).values({
       id: crypto.randomUUID(),
       code: data.code,

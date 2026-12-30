@@ -1,6 +1,6 @@
 import { env } from 'void/env'
 
-import { SITE_NAME } from './site'
+import { SITE_NAME } from '#/lib/site'
 
 type OrderEmailInput = {
   to: string | null

@@ -1,10 +1,10 @@
-import { coupon } from '@schema'
 import { eq } from 'void/db'
 import { db } from 'void/db'
 
-import { type CouponRule, couponDiscountCents, couponIssue } from './coupon-calc'
-import { countCouponUsesByUser } from './order-server'
-import type { ServerPrefs } from './prefs-server'
+import { coupon } from '#/db/schema'
+import { type CouponRule, couponDiscountCents, couponIssue } from '#/lib/coupon-calc'
+import { countCouponUsesByUser } from '#/lib/order-server'
+import type { ServerPrefs } from '#/lib/prefs-server'
 
 export async function findCouponRule(code: string): Promise<CouponRule | null> {
   const [row] = await findCouponRow(code)

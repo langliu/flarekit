@@ -2,20 +2,20 @@ import { useNavigate } from '@tanstack/react-router'
 import { Link, createFileRoute, redirect } from '@tanstack/react-router'
 import { useState } from 'react'
 
-import { Button } from '../components/ui/button'
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '../components/ui/card'
-import { Input } from '../components/ui/input'
-import { Label } from '../components/ui/label'
-import { authClient } from '../lib/auth-client'
-import { useT } from '../lib/prefs-context'
-import { fetchSession } from '../lib/session'
-import { SITE_NAME } from '../lib/site'
+import { Button } from '#/components/ui/button'
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '#/components/ui/card'
+import { Input } from '#/components/ui/input'
+import { Label } from '#/components/ui/label'
+import { authClient } from '#/lib/auth-client'
+import { useT } from '#/lib/prefs-context'
+import { fetchSession } from '#/lib/session'
+import { SITE_NAME } from '#/lib/site'
 
 // Only same-app paths: "//host" would leave the site after login.
 const safeRedirect = (value: unknown) =>
   typeof value === 'string' && value.startsWith('/') && !value.startsWith('//') ? value : undefined
 
-export const Route = createFileRoute('/login')({
+export const Route = createFileRoute('/_shop/login')({
   head: () => ({ meta: [{ title: `Sign in · ${SITE_NAME}` }] }),
   validateSearch: (search): { redirect?: string } => ({ redirect: safeRedirect(search.redirect) }),
   beforeLoad: async ({ search }) => {
@@ -50,28 +50,40 @@ function Login() {
     navigate({ href: redirectTo ?? '/account' })
   }
 
+  function switchMode(next: 'sign-in' | 'sign-up') {
+    setMode(next)
+    setError(null)
+  }
+
   return (
-    <main className='page-wrap flex justify-center px-4 py-16'>
-      <Card className='w-full max-w-sm'>
-        <CardHeader>
-          <CardTitle>
-            {isSignIn ? t('login.signInTitle', { site: SITE_NAME }) : t('login.createTitle')}
-          </CardTitle>
-          <CardDescription>
-            <Button
-              type='button'
-              variant='link'
-              size='xs'
-              className='h-auto p-0 underline'
-              onClick={() => {
-                setMode(isSignIn ? 'sign-up' : 'sign-in')
-                setError(null)
-              }}
-            >
-              {isSignIn ? t('login.signUp') : t('login.signInInstead')}
-            </Button>
-            {isSignIn ? t('login.ifNew') : t('login.ifHave')}
-          </CardDescription>
+    <section className='page-wrap flex justify-center py-16'>
+      <Card className='w-full max-w-md'>
+        <CardHeader className='gap-4'>
+          <div>
+            <CardTitle>
+              {isSignIn ? t('login.signInTitle', { site: SITE_NAME }) : t('login.createTitle')}
+            </CardTitle>
+            <CardDescription className='mt-2'>
+              {isSignIn ? t('login.welcome') : t('login.join')}
+            </CardDescription>
+          </div>
+          <div className='bg-surface-2 grid grid-cols-2 gap-1 rounded-lg p-1'>
+            {(['sign-in', 'sign-up'] as const).map((value) => (
+              <button
+                key={value}
+                type='button'
+                onClick={() => switchMode(value)}
+                aria-pressed={mode === value}
+                className={
+                  mode === value
+                    ? 'bg-surface text-ink rounded-md px-3 py-2 text-sm font-medium shadow-sm'
+                    : 'text-ink-soft hover:text-ink rounded-md px-3 py-2 text-sm'
+                }
+              >
+                {value === 'sign-in' ? t('login.signIn') : t('login.signUp')}
+              </button>
+            ))}
+          </div>
         </CardHeader>
         <CardContent>
           <form className='grid gap-4' onSubmit={onSubmit}>
@@ -86,7 +98,14 @@ function Login() {
               <Input id='email' name='email' type='email' autoComplete='email' required />
             </div>
             <div className='grid gap-2'>
-              <Label htmlFor='password'>{t('login.password')}</Label>
+              <div className='flex items-center justify-between'>
+                <Label htmlFor='password'>{t('login.password')}</Label>
+                {isSignIn && (
+                  <Link to='/forgot-password' className='text-ink-soft hover:text-brand text-xs'>
+                    {t('login.forgot')}
+                  </Link>
+                )}
+              </div>
               <Input
                 id='password'
                 name='password'
@@ -95,23 +114,18 @@ function Login() {
                 minLength={8}
                 required
               />
-              {isSignIn && (
-                <Link to='/forgot-password' className='text-sm underline'>
-                  {t('login.forgot')}
-                </Link>
-              )}
             </div>
             {error && (
-              <p role='alert' className='text-destructive m-0 text-sm'>
+              <p role='alert' className='text-danger m-0 text-sm'>
                 {error}
               </p>
             )}
-            <Button type='submit' className='w-full' disabled={pending}>
+            <Button type='submit' className='w-full' size='lg' disabled={pending}>
               {isSignIn ? t('login.signIn') : t('login.signUp')}
             </Button>
           </form>
         </CardContent>
       </Card>
-    </main>
+    </section>
   )
 }

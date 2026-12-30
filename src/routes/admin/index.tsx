@@ -7,11 +7,12 @@ import {
   TableRow,
   TableHead,
   TableCell,
-} from '../../components/ui/table'
-import { fetchAdminDashboard } from '../../lib/admin-dashboard'
-import { formatMoney } from '../../lib/format'
-import { SITE_NAME } from '../../lib/site'
-import { fetchUsers } from '../../lib/users'
+} from '#/components/ui/table'
+import { fetchAdminDashboard } from '#/lib/admin-dashboard'
+import { formatMoney } from '#/lib/format'
+import { useT } from '#/lib/prefs-context'
+import { SITE_NAME } from '#/lib/site'
+import { fetchUsers } from '#/lib/users'
 
 export const Route = createFileRoute('/admin/')({
   head: () => ({ meta: [{ title: `Admin · ${SITE_NAME}` }] }),
@@ -24,94 +25,97 @@ export const Route = createFileRoute('/admin/')({
 
 function AdminHome() {
   const { users, dashboard } = Route.useLoaderData()
+  const t = useT()
   const totalOrders = dashboard.statuses.reduce((sum, row) => sum + row.count, 0)
 
   return (
     <section>
-      <h1 className='m-0 text-2xl font-bold tracking-tight'>Dashboard</h1>
+      <h1 className='page-title m-0'>{t('admin.dashboard.title')}</h1>
 
       <div className='mt-6 grid gap-4 sm:grid-cols-3'>
-        <div className='rounded-xl border border-[var(--line)] p-4'>
-          <p className='m-0 text-xs tracking-wide text-[var(--sea-ink-soft)] uppercase'>Orders</p>
-          <p className='m-0 mt-1 text-2xl font-bold'>{totalOrders}</p>
-          <p className='m-0 mt-1 text-xs text-[var(--sea-ink-soft)]'>
-            {dashboard.statuses.map((row) => `${row.status}: ${row.count}`).join(' · ') ||
-              'None yet'}
+        <div className='surface p-6'>
+          <p className='eyebrow m-0'>{t('admin.dashboard.orders')}</p>
+          <p className='price m-0 mt-1 text-3xl font-semibold tracking-tight'>{totalOrders}</p>
+          <p className='muted m-0 mt-1 text-xs'>
+            {dashboard.statuses
+              .map((row) => `${t(`admin.status.${row.status}`)}: ${row.count}`)
+              .join(' · ') || t('admin.dashboard.noneYet')}
           </p>
         </div>
-        <div className='rounded-xl border border-[var(--line)] p-4'>
-          <p className='m-0 text-xs tracking-wide text-[var(--sea-ink-soft)] uppercase'>
-            Paid revenue
-          </p>
+        <div className='surface p-6'>
+          <p className='eyebrow m-0'>{t('admin.dashboard.revenue')}</p>
           {dashboard.revenue.length === 0 ? (
-            <p className='m-0 mt-1 text-2xl font-bold'>—</p>
+            <p className='price m-0 mt-1 text-3xl font-semibold tracking-tight'>—</p>
           ) : (
             dashboard.revenue.map((row) => (
-              <p key={row.currency} className='m-0 mt-1 text-2xl font-bold'>
+              <p
+                key={row.currency}
+                className='price m-0 mt-1 text-3xl font-semibold tracking-tight'
+              >
                 {formatMoney(row.totalCents, row.currency)}
               </p>
             ))
           )}
         </div>
-        <div className='rounded-xl border border-[var(--line)] p-4'>
-          <p className='m-0 text-xs tracking-wide text-[var(--sea-ink-soft)] uppercase'>
-            Customers
+        <div className='surface p-6'>
+          <p className='eyebrow m-0'>{t('admin.dashboard.customers')}</p>
+          <p className='price m-0 mt-1 text-3xl font-semibold tracking-tight'>
+            {dashboard.customers}
           </p>
-          <p className='m-0 mt-1 text-2xl font-bold'>{dashboard.customers}</p>
         </div>
       </div>
 
-      <h2 className='mt-10 text-xl font-bold tracking-tight'>
-        Low stock (≤ {dashboard.lowStockThreshold})
+      <h2 className='section-title mt-8'>
+        {t('admin.dashboard.lowStock', { threshold: dashboard.lowStockThreshold })}
       </h2>
       {dashboard.lowStock.length === 0 ? (
-        <p className='mt-4 text-[var(--sea-ink-soft)]'>All variants are well stocked.</p>
+        <p className='muted mt-4'>{t('admin.dashboard.wellStocked')}</p>
       ) : (
-        <Table className='mt-4 w-full border-collapse text-sm'>
+        <Table className='mt-4'>
           <TableHeader>
-            <TableRow className='border-b border-[var(--line)] text-left text-[var(--sea-ink-soft)]'>
-              <TableHead className='py-2 font-medium'>Product</TableHead>
-              <TableHead className='py-2 font-medium'>Variant</TableHead>
-              <TableHead className='py-2 font-medium'>SKU</TableHead>
-              <TableHead className='py-2 font-medium'>Stock</TableHead>
+            <TableRow className='text-left'>
+              <TableHead>{t('admin.dashboard.product')}</TableHead>
+              <TableHead>{t('admin.dashboard.variant')}</TableHead>
+              <TableHead>{t('admin.dashboard.sku')}</TableHead>
+              <TableHead>{t('admin.dashboard.stock')}</TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
             {dashboard.lowStock.map((row) => (
-              <TableRow key={row.sku} className='border-b border-[var(--line)]'>
-                <TableCell className='py-2'>
+              <TableRow key={row.sku}>
+                <TableCell>
                   <Link
                     to='/admin/products/$id'
                     params={{ id: row.productId }}
-                    className='underline'
+                    className='text-link'
                   >
                     {row.productName}
                   </Link>
                 </TableCell>
-                <TableCell className='py-2'>{row.variantName}</TableCell>
-                <TableCell className='py-2 font-mono text-xs'>{row.sku}</TableCell>
-                <TableCell className='py-2'>{row.stock}</TableCell>
+                <TableCell>{row.variantName}</TableCell>
+                <TableCell className='font-mono text-xs'>{row.sku}</TableCell>
+                <TableCell>{row.stock}</TableCell>
               </TableRow>
             ))}
           </TableBody>
         </Table>
       )}
 
-      <h2 className='mt-10 text-xl font-bold tracking-tight'>Customers</h2>
-      <Table className='mt-4 w-full border-collapse text-sm'>
+      <h2 className='section-title mt-8'>{t('admin.dashboard.customers')}</h2>
+      <Table className='mt-4'>
         <TableHeader>
-          <TableRow className='border-b border-[var(--line)] text-left text-[var(--sea-ink-soft)]'>
-            <TableHead className='py-2 font-medium'>Name</TableHead>
-            <TableHead className='py-2 font-medium'>Email</TableHead>
-            <TableHead className='py-2 font-medium'>Role</TableHead>
+          <TableRow className='text-left'>
+            <TableHead>{t('admin.dashboard.name')}</TableHead>
+            <TableHead>{t('admin.common.email')}</TableHead>
+            <TableHead>{t('admin.dashboard.role')}</TableHead>
           </TableRow>
         </TableHeader>
         <TableBody>
           {users.map((user) => (
-            <TableRow key={user.id} className='border-b border-[var(--line)]'>
-              <TableCell className='py-2'>{user.name}</TableCell>
-              <TableCell className='py-2'>{user.email}</TableCell>
-              <TableCell className='py-2'>{user.role}</TableCell>
+            <TableRow key={user.id}>
+              <TableCell>{user.name}</TableCell>
+              <TableCell>{user.email}</TableCell>
+              <TableCell>{user.role}</TableCell>
             </TableRow>
           ))}
         </TableBody>

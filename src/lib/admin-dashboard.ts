@@ -1,10 +1,10 @@
-import { order, product, productVariant, user } from '@schema'
 import { createServerFn } from '@tanstack/react-start'
 import { asc, eq, inArray, lte, sql } from 'void/db'
 import { db } from 'void/db'
 
-import { expireStaleOrders } from './order-server'
-import { requireAdmin, withSession } from './session'
+import { order, product, productVariant, user } from '#/db/schema'
+import { expireStaleOrders } from '#/lib/order-server'
+import { requireAdmin, withSession } from '#/lib/session'
 
 export const LOW_STOCK_THRESHOLD = 5
 

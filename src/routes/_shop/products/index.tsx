@@ -1,20 +1,19 @@
 import { Link, createFileRoute, useNavigate } from '@tanstack/react-router'
-import { useState } from 'react'
 
-import ProductCard from '../../../components/ProductCard'
-import { Button } from '../../../components/ui/button'
-import { Input } from '../../../components/ui/input'
+import ProductCard from '#/components/ProductCard'
+import { Button } from '#/components/ui/button'
+import { Input } from '#/components/ui/input'
 import {
   Select,
   SelectContent,
   SelectItem,
   SelectTrigger,
   SelectValue,
-} from '../../../components/ui/select'
-import { fetchProducts } from '../../../lib/catalog'
-import { isProductSort, type ProductSort } from '../../../lib/catalog-shared'
-import { useLocalized, useT } from '../../../lib/prefs-context'
-import { SITE_NAME } from '../../../lib/site'
+} from '#/components/ui/select'
+import { fetchProducts } from '#/lib/catalog'
+import { isProductSort, type ProductSort } from '#/lib/catalog-shared'
+import { useLocalized, useT } from '#/lib/prefs-context'
+import { SITE_NAME } from '#/lib/site'
 
 type ProductsSearch = {
   category?: string
@@ -57,7 +56,6 @@ function ProductsPage() {
   const { categories, items, total, page, pageSize, sort, search } = Route.useLoaderData()
   const routeSearch = Route.useSearch()
   const navigate = useNavigate()
-  const [query, setQuery] = useState(search)
   const t = useT()
   const localized = useLocalized()
 
@@ -71,19 +69,20 @@ function ProductsPage() {
   const totalPages = Math.max(1, Math.ceil(total / pageSize))
 
   const chipClass = (active: boolean) =>
-    `rounded-full border px-4 py-1.5 text-sm font-semibold no-underline ${
+    `rounded-full px-4 py-2 text-sm leading-5 font-medium ${
       active
-        ? 'border-[var(--sea-ink)] bg-[var(--sea-ink)] text-[var(--bg)]'
-        : 'border-[var(--chip-line)] bg-[var(--chip-bg)] text-[var(--sea-ink)]'
+        ? 'bg-brand text-brand-ink'
+        : 'bg-surface-2 text-ink-soft hover:bg-surface-3 hover:text-ink'
     }`
 
-  function submitSearch(event: React.FormEvent) {
+  function submitSearch(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault()
+    const query = new FormData(event.currentTarget).get('q')
     navigate({
       to: '/products',
       search: (prev) => ({
         ...prev,
-        q: query.trim() || undefined,
+        q: String(query ?? '').trim() || undefined,
         page: undefined,
       }),
     })
@@ -100,10 +99,8 @@ function ProductsPage() {
   }
 
   return (
-    <section className='page-wrap px-4 py-10'>
-      <h1 className='m-0 text-3xl font-bold tracking-tight text-[var(--sea-ink)]'>
-        {t('shop.title')}
-      </h1>
+    <section className='page-wrap py-12'>
+      <h1 className='page-title text-ink'>{t('shop.title')}</h1>
 
       <nav className='mt-6 flex flex-wrap gap-2' aria-label='Categories'>
         <Link
@@ -120,59 +117,59 @@ function ProductsPage() {
             search={{ category: item.slug, q: routeSearch.q, sort: routeSearch.sort }}
             className={chipClass(routeSearch.category === item.slug)}
           >
-            {localized({ en: item.nameEn, zh: item.nameZh })} ({item.productCount})
+            {localized({ en: item.nameEn, zh: item.nameZh })}
+            <span className='ml-1 opacity-60'>{item.productCount}</span>
           </Link>
         ))}
       </nav>
 
-      <div className='mt-6 flex flex-wrap items-center gap-3'>
-        <form onSubmit={submitSearch} className='flex flex-1 items-center gap-2 sm:max-w-md'>
+      <div className='border-line mt-6 flex flex-col gap-3 border-y py-4 sm:flex-row sm:items-center sm:justify-between sm:gap-4'>
+        <form onSubmit={submitSearch} className='flex w-full items-center gap-2 sm:max-w-md'>
           <Input
+            name='q'
             type='search'
-            value={query}
+            defaultValue={search}
+            key={search}
             placeholder={t('shop.search')}
             aria-label={t('shop.search')}
-            onChange={(event) => setQuery(event.target.value)}
           />
           <Button type='submit' variant='secondary'>
             {t('shop.searchButton')}
           </Button>
         </form>
-        <label className='flex items-center gap-2 text-sm text-[var(--sea-ink-soft)]'>
-          {t('shop.sort')}
-          <Select
-            value={sort}
-            onValueChange={(value) =>
-              navigate({
-                to: '/products',
-                search: (prev) => ({
-                  ...prev,
-                  sort: value && isProductSort(value) ? value : undefined,
-                  page: undefined,
-                }),
-              })
-            }
-          >
-            <SelectTrigger className='w-44' aria-label={t('shop.sort')}>
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              {sortOptions.map((option) => (
-                <SelectItem key={option.value} value={option.value}>
-                  {option.label}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-        </label>
+        <Select
+          items={sortOptions}
+          value={sort}
+          onValueChange={(value) =>
+            navigate({
+              to: '/products',
+              search: (prev) => ({
+                ...prev,
+                sort: value && isProductSort(value) ? value : undefined,
+                page: undefined,
+              }),
+            })
+          }
+        >
+          <SelectTrigger className='w-full sm:w-48' aria-label={t('shop.sort')}>
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent align='end'>
+            {sortOptions.map((option) => (
+              <SelectItem key={option.value} value={option.value}>
+                {option.label}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
       </div>
 
       {items.length === 0 ? (
-        <p className='mt-10 text-[var(--sea-ink-soft)]'>
+        <p className='text-ink-soft mt-12 text-center'>
           {search.trim() ? t('shop.noResults') : t('shop.empty')}
         </p>
       ) : (
-        <div className='mt-8 grid grid-cols-2 gap-x-5 gap-y-8 md:grid-cols-3 lg:grid-cols-4'>
+        <div className='mt-8 grid grid-cols-2 gap-x-6 gap-y-8 md:grid-cols-3 lg:grid-cols-4'>
           {items.map((item) => (
             <ProductCard key={item.id} product={item} />
           ))}
@@ -180,21 +177,23 @@ function ProductsPage() {
       )}
 
       {totalPages > 1 && (
-        <nav className='mt-10 flex items-center justify-center gap-4' aria-label='Pagination'>
+        <nav className='mt-12 flex items-center justify-center gap-4' aria-label='Pagination'>
           <Button
             type='button'
             variant='outline'
+            size='sm'
             disabled={page <= 1}
             onClick={() => setPage(page - 1)}
           >
             {t('shop.prev')}
           </Button>
-          <span className='text-sm text-[var(--sea-ink-soft)]'>
+          <span className='text-ink-soft price text-sm'>
             {t('shop.page', { page, total: totalPages })}
           </span>
           <Button
             type='button'
             variant='outline'
+            size='sm'
             disabled={page >= totalPages}
             onClick={() => setPage(page + 1)}
           >

@@ -1,9 +1,9 @@
 import { createServerFn } from '@tanstack/react-start'
 import { z } from 'zod'
 
-import { resolveCart } from './cart-server'
-import { MAX_CART_QUANTITY } from './cart-types'
-import { getServerPrefs } from './prefs-server'
+import { resolveCart } from '#/lib/cart-server'
+import { MAX_CART_QUANTITY } from '#/lib/cart-types'
+import { getServerPrefs } from '#/lib/prefs-server'
 
 export const cartItemsSchema = z
   .array(

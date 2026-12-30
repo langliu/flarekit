@@ -1,4 +1,3 @@
-import * as schema from '@schema'
 import { betterAuth } from 'better-auth'
 import { drizzleAdapter } from 'better-auth/adapters/drizzle'
 import { admin } from 'better-auth/plugins'
@@ -6,8 +5,9 @@ import { tanstackStartCookies } from 'better-auth/tanstack-start'
 import { db } from 'void/db'
 import { env } from 'void/env'
 
-import { sendAuthEmail } from './email'
-import { SITE_NAME } from './site'
+import * as schema from '#/db/schema'
+import { sendAuthEmail } from '#/lib/email'
+import { SITE_NAME } from '#/lib/site'
 
 // Built per request: env is only readable inside a request, and baseURL follows
 // the request origin so it is correct on preview and production domains too.

@@ -1,4 +1,4 @@
-import { currencyDigits } from './currency'
+import { currencyDigits } from '#/lib/currency'
 
 const usd = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' })
 

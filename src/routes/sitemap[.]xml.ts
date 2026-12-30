@@ -1,7 +1,8 @@
-import { page, product } from '@schema'
 import { createFileRoute } from '@tanstack/react-router'
 import { eq } from 'void/db'
 import { db } from 'void/db'
+
+import { page, product } from '#/db/schema'
 
 const escapeXml = (value: string) => value.replace(/[<>&'"]/g, (char) => `&#${char.charCodeAt(0)};`)
 

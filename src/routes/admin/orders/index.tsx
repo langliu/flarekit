@@ -1,15 +1,15 @@
 import { Link, createFileRoute, useNavigate } from '@tanstack/react-router'
 import { useState } from 'react'
 
-import { Button } from '../../../components/ui/button'
-import { Input } from '../../../components/ui/input'
+import { Button } from '#/components/ui/button'
+import { Input } from '#/components/ui/input'
 import {
   Select,
   SelectContent,
   SelectItem,
   SelectTrigger,
   SelectValue,
-} from '../../../components/ui/select'
+} from '#/components/ui/select'
 import {
   Table,
   TableHeader,
@@ -17,10 +17,11 @@ import {
   TableRow,
   TableHead,
   TableCell,
-} from '../../../components/ui/table'
-import { ORDER_STATUSES, exportOrdersCsv, fetchAdminOrders } from '../../../lib/admin-orders'
-import { formatMoney } from '../../../lib/format'
-import { SITE_NAME } from '../../../lib/site'
+} from '#/components/ui/table'
+import { ORDER_STATUSES, exportOrdersCsv, fetchAdminOrders } from '#/lib/admin-orders'
+import { formatMoney } from '#/lib/format'
+import { useT } from '#/lib/prefs-context'
+import { SITE_NAME } from '#/lib/site'
 
 export const Route = createFileRoute('/admin/orders/')({
   head: () => ({ meta: [{ title: `Orders · Admin · ${SITE_NAME}` }] }),
@@ -47,6 +48,7 @@ function AdminOrders() {
   const orders = Route.useLoaderData()
   const { status, q } = Route.useSearch()
   const navigate = useNavigate()
+  const t = useT()
   const [exporting, setExporting] = useState(false)
   const [qValue, setQValue] = useState(q ?? '')
   const [statusValue, setStatusValue] = useState(status ?? 'all')
@@ -84,68 +86,66 @@ function AdminOrders() {
 
   return (
     <section>
-      <h1 className='m-0 text-2xl font-bold tracking-tight'>Orders</h1>
+      <h1 className='page-title m-0'>{t('admin.orders.title')}</h1>
 
-      <form onSubmit={applyFilters} className='mt-4 flex flex-wrap items-center gap-3'>
+      <form onSubmit={applyFilters} className='surface mt-6 flex flex-wrap items-center gap-3 p-4'>
         <Input
           value={qValue}
           onChange={(event) => setQValue(event.target.value)}
-          placeholder='Order id or email'
+          placeholder={t('admin.orders.searchPlaceholder')}
           className='w-56'
-          aria-label='Search orders'
+          aria-label={t('admin.orders.searchAria')}
         />
         <Select value={statusValue} onValueChange={(value) => setStatusValue(String(value))}>
-          <SelectTrigger className='w-40' aria-label='Filter by status'>
+          <SelectTrigger className='w-40' aria-label={t('admin.orders.filterStatusAria')}>
             <SelectValue />
           </SelectTrigger>
           <SelectContent>
-            <SelectItem value='all'>All statuses</SelectItem>
+            <SelectItem value='all'>{t('admin.orders.allStatuses')}</SelectItem>
             {ORDER_STATUSES.map((value) => (
               <SelectItem key={value} value={value}>
-                {value}
+                {t(`admin.status.${value}`)}
               </SelectItem>
             ))}
           </SelectContent>
         </Select>
         <Button type='submit' variant='outline'>
-          Filter
+          {t('admin.orders.filter')}
         </Button>
         <Button type='button' variant='outline' disabled={exporting} onClick={downloadCsv}>
-          {exporting ? 'Exporting…' : 'Export CSV'}
+          {exporting ? t('admin.orders.exporting') : t('admin.orders.exportCsv')}
         </Button>
       </form>
 
       {orders.length === 0 ? (
-        <p className='mt-6 text-[var(--sea-ink-soft)]'>
-          {q || status ? 'No orders match these filters.' : 'No orders yet.'}
+        <p className='muted mt-6'>
+          {q || status ? t('admin.orders.noMatch') : t('admin.orders.noOrders')}
         </p>
       ) : (
-        <Table className='mt-6 w-full border-collapse text-sm'>
+        <Table className='mt-6'>
           <TableHeader>
-            <TableRow className='border-b border-[var(--line)] text-left text-[var(--sea-ink-soft)]'>
-              <TableHead className='py-2 font-medium'>Order</TableHead>
-              <TableHead className='py-2 font-medium'>Date</TableHead>
-              <TableHead className='py-2 font-medium'>Email</TableHead>
-              <TableHead className='py-2 font-medium'>Items</TableHead>
-              <TableHead className='py-2 font-medium'>Total</TableHead>
-              <TableHead className='py-2 font-medium'>Status</TableHead>
+            <TableRow className='text-left'>
+              <TableHead>{t('admin.orders.order')}</TableHead>
+              <TableHead>{t('admin.orders.date')}</TableHead>
+              <TableHead>{t('admin.common.email')}</TableHead>
+              <TableHead>{t('admin.orders.items')}</TableHead>
+              <TableHead>{t('admin.common.total')}</TableHead>
+              <TableHead>{t('admin.common.status')}</TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
             {orders.map((order) => (
-              <TableRow key={order.id} className='border-b border-[var(--line)]'>
-                <TableCell className='py-2 font-mono text-xs'>
-                  <Link to='/admin/orders/$id' params={{ id: order.id }} className='underline'>
+              <TableRow key={order.id}>
+                <TableCell className='font-mono text-xs'>
+                  <Link to='/admin/orders/$id' params={{ id: order.id }} className='text-link'>
                     {order.id.slice(0, 8)}
                   </Link>
                 </TableCell>
-                <TableCell className='py-2'>{new Date(order.createdAt).toLocaleString()}</TableCell>
-                <TableCell className='py-2'>{order.email ?? '—'}</TableCell>
-                <TableCell className='py-2'>{order.itemCount}</TableCell>
-                <TableCell className='py-2'>
-                  {formatMoney(order.totalCents, order.currency)}
-                </TableCell>
-                <TableCell className='py-2'>{order.status}</TableCell>
+                <TableCell>{new Date(order.createdAt).toLocaleString()}</TableCell>
+                <TableCell>{order.email ?? '—'}</TableCell>
+                <TableCell>{order.itemCount}</TableCell>
+                <TableCell>{formatMoney(order.totalCents, order.currency)}</TableCell>
+                <TableCell>{t(`admin.status.${order.status}`)}</TableCell>
               </TableRow>
             ))}
           </TableBody>

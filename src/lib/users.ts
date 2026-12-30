@@ -1,8 +1,8 @@
 import { createServerFn } from '@tanstack/react-start'
 import { getRequest } from '@tanstack/react-start/server'
 
-import { getAuth } from './auth'
-import { requireAdmin, withSession } from './session'
+import { getAuth } from '#/lib/auth'
+import { requireAdmin, withSession } from '#/lib/session'
 
 export const fetchUsers = createServerFn({ method: 'GET' })
   .middleware([withSession])

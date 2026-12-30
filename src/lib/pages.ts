@@ -1,9 +1,10 @@
-import { page } from '@schema'
 import { createServerFn } from '@tanstack/react-start'
 import { asc, eq } from 'void/db'
 import { and } from 'void/db'
 import { db } from 'void/db'
 import { z } from 'zod'
+
+import { page } from '#/db/schema'
 
 export const fetchPublicPage = createServerFn({ method: 'GET' })
   .validator(z.object({ slug: z.string().min(1) }))

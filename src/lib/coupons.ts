@@ -1,11 +1,11 @@
 import { createServerFn } from '@tanstack/react-start'
 import { z } from 'zod'
 
-import { cartItemsSchema } from './cart'
-import { resolveCart } from './cart-server'
-import { applyCouponRule } from './coupon-server'
-import { getServerPrefs } from './prefs-server'
-import { withSession } from './session'
+import { cartItemsSchema } from '#/lib/cart'
+import { resolveCart } from '#/lib/cart-server'
+import { applyCouponRule } from '#/lib/coupon-server'
+import { getServerPrefs } from '#/lib/prefs-server'
+import { withSession } from '#/lib/session'
 
 export const applyCoupon = createServerFn({ method: 'GET' })
   .middleware([withSession])

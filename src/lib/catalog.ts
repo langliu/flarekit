@@ -1,10 +1,10 @@
-import { category, product, productImage, productVariant } from '@schema'
 import { createServerFn } from '@tanstack/react-start'
 import { and, asc, count, desc, eq, inArray, like, or } from 'void/db'
 import { db } from 'void/db'
 import { z } from 'zod'
 
-import { CATALOG_PAGE_SIZE, PRODUCT_SORTS, type ProductSort } from './catalog-shared'
+import { category, product, productImage, productVariant } from '#/db/schema'
+import { CATALOG_PAGE_SIZE, PRODUCT_SORTS, type ProductSort } from '#/lib/catalog-shared'
 
 export type CategoryData = {
   id: string

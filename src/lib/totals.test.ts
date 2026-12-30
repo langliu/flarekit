@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vite-plus/test'
 
-import { computeOrderTotals } from './totals'
+import { computeOrderTotals } from '#/lib/totals'
 
 describe('computeOrderTotals', () => {
   it('adds shipping after discount and taxes the discounted amount', () => {

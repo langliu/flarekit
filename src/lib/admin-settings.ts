@@ -1,12 +1,12 @@
-import { setting } from '@schema'
 import { createServerFn } from '@tanstack/react-start'
 import { eq } from 'void/db'
 import { db } from 'void/db'
 import { z } from 'zod'
 
-import { CURRENCY_CODES } from './currency'
-import { getRates, getShopSettings } from './prefs-server'
-import { requireAdmin, withSession } from './session'
+import { setting } from '#/db/schema'
+import { CURRENCY_CODES } from '#/lib/currency'
+import { getRates, getShopSettings } from '#/lib/prefs-server'
+import { requireAdmin, withSession } from '#/lib/session'
 
 const ratesInputSchema = z.object({
   CNY: z.number().positive().max(1_000_000),

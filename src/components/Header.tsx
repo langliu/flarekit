@@ -1,51 +1,48 @@
 import { Link, useRouter } from '@tanstack/react-router'
+import { LogOut, ShoppingBag, User } from 'lucide-react'
 
-import { authClient } from '../lib/auth-client'
-import { useCart } from '../lib/cart-store'
-import { CURRENCY_CODES } from '../lib/currency'
-import { usePrefs, useT } from '../lib/prefs-context'
-import type { Session } from '../lib/session'
-import { SITE_NAME } from '../lib/site'
-import ThemeToggle from './ThemeToggle'
-import { Button } from './ui/button'
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from './ui/select'
+import LocaleSelect from '#/components/LocaleSelect'
+import ThemeToggle from '#/components/ThemeToggle'
+import { Button } from '#/components/ui/button'
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '#/components/ui/select'
+import { authClient } from '#/lib/auth-client'
+import { useCart } from '#/lib/cart-store'
+import { CURRENCY_CODES } from '#/lib/currency'
+import { usePrefs, useT } from '#/lib/prefs-context'
+import type { Session } from '#/lib/session'
+import { SITE_NAME } from '#/lib/site'
 
 function PrefsControls() {
-  const { locale, currency } = usePrefs()
+  const { currency } = usePrefs()
   const t = useT()
 
-  function setPref(name: 'locale' | 'currency', value: string) {
+  function setPref(name: 'currency', value: string) {
     document.cookie = `${name}=${value}; path=/; max-age=31536000; samesite=lax`
     window.location.reload()
   }
 
   return (
-    <>
-      <Select
-        items={[
-          { value: 'en', label: 'English' },
-          { value: 'zh', label: '中文' },
-        ]}
-        value={locale}
-        onValueChange={(value) => value && setPref('locale', value)}
-      >
-        <SelectTrigger aria-label={t('footer.language')} size='sm'>
-          <SelectValue />
-        </SelectTrigger>
-        <SelectContent>
-          <SelectItem value='en'>English</SelectItem>
-          <SelectItem value='zh'>中文</SelectItem>
-        </SelectContent>
-      </Select>
+    <div className='flex items-center gap-1'>
+      <LocaleSelect />
       <Select
         items={CURRENCY_CODES.map((code) => ({ value: code, label: code }))}
         value={currency}
         onValueChange={(value) => value && setPref('currency', value)}
       >
-        <SelectTrigger aria-label={t('footer.currency')} size='sm'>
+        <SelectTrigger
+          aria-label={t('footer.currency')}
+          size='sm'
+          className='border-transparent bg-transparent'
+        >
           <SelectValue />
         </SelectTrigger>
-        <SelectContent>
+        <SelectContent align='end'>
           {CURRENCY_CODES.map((code) => (
             <SelectItem key={code} value={code}>
               {code}
@@ -53,7 +50,7 @@ function PrefsControls() {
           ))}
         </SelectContent>
       </Select>
-    </>
+    </div>
   )
 }
 
@@ -68,65 +65,71 @@ export default function Header({ session }: { session: Session | null }) {
   }
 
   return (
-    <header className='sticky top-0 z-50 border-b border-[var(--line)] bg-[var(--header-bg)] px-4 backdrop-blur-lg'>
-      <nav className='page-wrap flex flex-wrap items-center gap-x-3 gap-y-2 py-3 sm:py-4'>
-        <h2 className='m-0 flex-shrink-0 text-base font-semibold tracking-tight'>
-          <Link
-            to='/'
-            className='inline-flex items-center gap-2 rounded-full border border-[var(--chip-line)] bg-[var(--chip-bg)] px-3 py-1.5 text-sm text-[var(--sea-ink)] no-underline shadow-[0_8px_24px_rgba(30,90,72,0.08)] sm:px-4 sm:py-2'
-          >
-            <span className='h-2 w-2 rounded-full bg-[linear-gradient(90deg,#56c6be,#7ed3bf)]' />
-            {SITE_NAME}
-          </Link>
-        </h2>
+    <header className='border-line bg-header sticky top-0 z-50 border-b backdrop-blur-lg'>
+      <nav className='page-wrap flex min-h-16 flex-wrap items-center gap-x-3 gap-y-2 py-3'>
+        <Link to='/' className='text-ink inline-flex items-center gap-2'>
+          <span className='bg-brand size-2 rounded-full' aria-hidden />
+          <span className='text-lg leading-6 font-semibold tracking-tight'>{SITE_NAME}</span>
+        </Link>
 
-        <Link to='/products' className='nav-link' activeProps={{ className: 'nav-link is-active' }}>
+        <Link to='/products' className='nav-link ml-2'>
           {t('nav.shop')}
         </Link>
 
-        <div className='ml-auto flex items-center gap-x-4 gap-y-1 text-sm font-semibold'>
-          <Link to='/cart' className='nav-link' activeProps={{ className: 'nav-link is-active' }}>
-            {count > 0 ? t('nav.cartCount', { count }) : t('nav.cart')}
+        <div className='ml-auto flex items-center gap-1'>
+          <Link
+            to='/cart'
+            aria-label={count > 0 ? t('nav.cartCount', { count }) : t('nav.cart')}
+            title={count > 0 ? t('nav.cartCount', { count }) : t('nav.cart')}
+            className='nav-link'
+          >
+            <ShoppingBag aria-hidden className='size-4' />
+            <span className='hidden sm:inline'>{t('nav.cart')}</span>
+            {count > 0 && (
+              <span className='bg-brand text-brand-ink price grid size-5 place-items-center rounded-full text-xs leading-none font-medium'>
+                {count}
+              </span>
+            )}
           </Link>
+
           {session ? (
             <>
               {session.isAdmin && (
-                <Link
-                  to='/admin'
-                  className='nav-link'
-                  activeProps={{ className: 'nav-link is-active' }}
-                >
+                // An absolute URL (ADMIN_HOST set) leaves the shop's origin, so it is a plain link.
+                <a href={session.adminUrl ?? '/admin'} className='nav-link' title={t('nav.admin')}>
                   {t('nav.admin')}
-                </Link>
+                </a>
               )}
               <Link
                 to='/account'
+                aria-label={t('nav.account')}
+                title={t('nav.account')}
                 className='nav-link'
-                activeProps={{ className: 'nav-link is-active' }}
               >
-                {t('nav.account')}
+                <User aria-hidden className='size-4' />
+                <span className='hidden sm:inline'>{t('nav.account')}</span>
               </Link>
               <Button
                 type='button'
-                variant='link'
-                size='xs'
-                className='nav-link h-auto p-0'
+                variant='ghost'
+                size='icon-sm'
+                className='nav-link'
                 onClick={signOut}
+                aria-label={t('nav.signOut')}
+                title={t('nav.signOut')}
               >
-                {t('nav.signOut')}
+                <LogOut aria-hidden />
               </Button>
             </>
           ) : (
-            <Link
-              to='/login'
-              className='nav-link'
-              activeProps={{ className: 'nav-link is-active' }}
-            >
-              {t('nav.signIn')}
+            <Link to='/login' aria-label={t('nav.signIn')} className='nav-link'>
+              <User aria-hidden className='size-4' />
+              <span className='hidden sm:inline'>{t('nav.signIn')}</span>
             </Link>
           )}
-          <PrefsControls />
+
           <ThemeToggle />
+          <PrefsControls />
         </div>
       </nav>
     </header>

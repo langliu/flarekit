@@ -6,7 +6,7 @@ export const productInputSchema = z.object({
     .string()
     .trim()
     .min(1)
-    .regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/, 'Use lowercase letters, numbers and dashes only'),
+    .regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/, 'admin.error.slugInvalid'),
   categoryId: z.string().min(1),
   status: z.enum(['draft', 'active']),
   featured: z.boolean(),

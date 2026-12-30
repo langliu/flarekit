@@ -1,15 +1,16 @@
 import { Link, createFileRoute } from '@tanstack/react-router'
+import { Check } from 'lucide-react'
 import { useState } from 'react'
 
-import { Button } from '../components/ui/button'
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '../components/ui/card'
-import { Input } from '../components/ui/input'
-import { Label } from '../components/ui/label'
-import { authClient } from '../lib/auth-client'
-import { useT } from '../lib/prefs-context'
-import { SITE_NAME } from '../lib/site'
+import { Button } from '#/components/ui/button'
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '#/components/ui/card'
+import { Input } from '#/components/ui/input'
+import { Label } from '#/components/ui/label'
+import { authClient } from '#/lib/auth-client'
+import { useT } from '#/lib/prefs-context'
+import { SITE_NAME } from '#/lib/site'
 
-export const Route = createFileRoute('/reset-password')({
+export const Route = createFileRoute('/_shop/reset-password')({
   head: () => ({ meta: [{ title: `Reset password · ${SITE_NAME}` }] }),
   validateSearch: (search): { token?: string } => ({
     token: typeof search.token === 'string' && search.token ? search.token : undefined,
@@ -46,19 +47,25 @@ function ResetPassword() {
   }
 
   return (
-    <main className='page-wrap flex justify-center px-4 py-16'>
-      <Card className='w-full max-w-sm'>
+    <section className='page-wrap flex justify-center py-16'>
+      <Card className='w-full max-w-md'>
         <CardHeader>
           <CardTitle>{t('reset.title')}</CardTitle>
-          <CardDescription>{done ? t('reset.done') : t('reset.title')}</CardDescription>
+          {done && <CardDescription>{t('reset.done')}</CardDescription>}
         </CardHeader>
         <CardContent>
           {done ? (
-            <Button render={<Link to='/login' />} className='w-full'>
-              {t('reset.goLogin')}
-            </Button>
+            <>
+              <div className='bg-brand-soft text-ink mb-4 flex items-start gap-3 rounded-lg p-4 text-sm'>
+                <Check className='text-brand mt-1 size-4 shrink-0' aria-hidden='true' />
+                <p className='m-0'>{t('reset.done')}</p>
+              </div>
+              <Button render={<Link to='/login' />} className='w-full' size='lg'>
+                {t('reset.goLogin')}
+              </Button>
+            </>
           ) : !token ? (
-            <p role='alert' className='text-destructive m-0 text-sm'>
+            <p role='alert' className='bg-danger-soft text-danger m-0 rounded-lg p-4 text-sm'>
               {t('reset.invalid')}
             </p>
           ) : (
@@ -86,22 +93,22 @@ function ResetPassword() {
                 />
               </div>
               {error && (
-                <p role='alert' className='text-destructive m-0 text-sm'>
+                <p role='alert' className='text-danger m-0 text-sm'>
                   {error}
                 </p>
               )}
-              <Button type='submit' className='w-full' disabled={pending}>
+              <Button type='submit' className='w-full' size='lg' disabled={pending}>
                 {pending ? t('reset.saving') : t('reset.submit')}
               </Button>
             </form>
           )}
-          <p className='mt-4 text-sm'>
-            <Link to='/login' className='underline'>
+          <p className='mt-6 text-sm'>
+            <Link to='/login' className='text-link'>
               {t('forgot.back')}
             </Link>
           </p>
         </CardContent>
       </Card>
-    </main>
+    </section>
   )
 }

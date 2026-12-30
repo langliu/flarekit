@@ -1,11 +1,11 @@
-import { category, product, productImage, productVariant } from '@schema'
 import { createServerFn } from '@tanstack/react-start'
 import { and, asc, eq, inArray, notInArray, sql, type BatchItem } from 'void/db'
 import { db } from 'void/db'
 import { z } from 'zod'
 
-import { productInputSchema, type ProductCategoryOption } from './product-input'
-import { requireAdmin, withSession } from './session'
+import { category, product, productImage, productVariant } from '#/db/schema'
+import { productInputSchema, type ProductCategoryOption } from '#/lib/product-input'
+import { requireAdmin, withSession } from '#/lib/session'
 
 export const fetchAdminProducts = createServerFn({ method: 'GET' })
   .middleware([withSession])
@@ -117,17 +117,16 @@ export const saveProduct = createServerFn({ method: 'POST' })
       .from(product)
       .where(eq(product.slug, data.slug))
       .limit(1)
-    if (slugOwner && slugOwner.id !== id)
-      throw new Error('That slug is already used by another product.')
+    if (slugOwner && slugOwner.id !== id) throw new Error('admin.error.productSlugTaken')
 
     const skus = data.variants.map((variant) => variant.sku)
-    if (new Set(skus).size !== skus.length) throw new Error('Variant SKUs must be unique.')
+    if (new Set(skus).size !== skus.length) throw new Error('admin.error.variantSkusUnique')
     const skuOwners = await db
       .select({ productId: productVariant.productId, sku: productVariant.sku })
       .from(productVariant)
       .where(inArray(productVariant.sku, skus))
     const foreignSku = skuOwners.find((owner) => owner.productId !== id)
-    if (foreignSku) throw new Error(`SKU "${foreignSku.sku}" is already used by another product.`)
+    if (foreignSku) throw new Error(`admin.error.variantSkuTaken|${foreignSku.sku}`)
 
     const fields = {
       slug: data.slug,

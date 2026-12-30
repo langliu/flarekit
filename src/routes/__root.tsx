@@ -2,14 +2,14 @@ import { TanStackDevtools } from '@tanstack/react-devtools'
 import { HeadContent, Link, Scripts, createRootRoute } from '@tanstack/react-router'
 import { TanStackRouterDevtoolsPanel } from '@tanstack/react-router-devtools'
 
-import { CartProvider } from '../lib/cart-store'
-import { fetchPrefs } from '../lib/prefs'
-import { PrefsProvider, useT } from '../lib/prefs-context'
-import { SITE_NAME } from '../lib/site'
+import { CartProvider } from '#/lib/cart-store'
+import { fetchPrefs } from '#/lib/prefs'
+import { PrefsProvider, useT } from '#/lib/prefs-context'
+import { SITE_NAME } from '#/lib/site'
 
-import appCss from '../styles.css?url'
+import appCss from '#/styles.css?url'
 
-const THEME_INIT_SCRIPT = `(function(){try{var stored=window.localStorage.getItem('theme');var mode=(stored==='light'||stored==='dark'||stored==='auto')?stored:'auto';var prefersDark=window.matchMedia('(prefers-color-scheme: dark)').matches;var resolved=mode==='auto'?(prefersDark?'dark':'light'):mode;var root=document.documentElement;root.classList.remove('light','dark');root.classList.add(resolved);if(mode==='auto'){root.removeAttribute('data-theme')}else{root.setAttribute('data-theme',mode)}root.style.colorScheme=resolved;}catch(e){}})();`
+const THEME_INIT_SCRIPT = `(function(){try{var stored=window.localStorage.getItem('theme');var mode=(stored==='light'||stored==='dark'||stored==='system')?stored:'light';var prefersDark=window.matchMedia('(prefers-color-scheme: dark)').matches;var resolved=mode==='system'?(prefersDark?'dark':'light'):mode;var root=document.documentElement;root.classList.remove('light','dark');root.classList.add(resolved);root.setAttribute('data-theme',resolved);root.style.colorScheme=resolved;}catch(e){}})();`
 
 export const Route = createRootRoute({
   loader: () => fetchPrefs(),
@@ -53,7 +53,7 @@ function RootDocument({ children }: { children: React.ReactNode }) {
         <script dangerouslySetInnerHTML={{ __html: THEME_INIT_SCRIPT }} />
         <HeadContent />
       </head>
-      <body className='font-sans [overflow-wrap:anywhere] antialiased selection:bg-[rgba(79,184,178,0.24)]'>
+      <body className='font-sans break-words antialiased'>
         <PrefsProvider value={prefs}>
           <CartProvider>{children}</CartProvider>
         </PrefsProvider>
@@ -77,13 +77,12 @@ function RootDocument({ children }: { children: React.ReactNode }) {
 function NotFound() {
   const t = useT()
   return (
-    <main className='page-wrap px-4 py-24 text-center'>
-      <h1 className='m-0 text-2xl font-bold tracking-tight'>{t('notFound.title')}</h1>
-      <p className='mt-2 text-[var(--sea-ink-soft)]'>
-        <Link to='/' className='underline'>
-          {t('notFound.back')}
-        </Link>
-      </p>
+    <main className='flex min-h-screen flex-col items-center justify-center px-4 text-center'>
+      <span className='eyebrow'>404</span>
+      <h1 className='page-title m-0 mt-3'>{t('notFound.title')}</h1>
+      <Link to='/' className='text-link mt-6 text-sm'>
+        {t('notFound.back')}
+      </Link>
     </main>
   )
 }

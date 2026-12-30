@@ -12,13 +12,13 @@ import { Route as rootRouteImport } from './routes/__root'
 import { Route as ShopRouteImport } from './routes/_shop'
 import { Route as AccountRouteImport } from './routes/account'
 import { Route as AdminRouteImport } from './routes/admin'
-import { Route as ForgotPasswordRouteImport } from './routes/forgot-password'
-import { Route as LoginRouteImport } from './routes/login'
-import { Route as ResetPasswordRouteImport } from './routes/reset-password'
 import { Route as RobotsDottxtRouteImport } from './routes/robots[.]txt'
 import { Route as SitemapDotxmlRouteImport } from './routes/sitemap[.]xml'
 import { Route as ShopIndexRouteImport } from './routes/_shop/index'
 import { Route as ShopCartRouteImport } from './routes/_shop/cart'
+import { Route as ShopForgotPasswordRouteImport } from './routes/_shop/forgot-password'
+import { Route as ShopLoginRouteImport } from './routes/_shop/login'
+import { Route as ShopResetPasswordRouteImport } from './routes/_shop/reset-password'
 import { Route as AccountIndexRouteImport } from './routes/account/index'
 import { Route as AccountAddressesRouteImport } from './routes/account/addresses'
 import { Route as AdminIndexRouteImport } from './routes/admin/index'
@@ -58,21 +58,6 @@ const AdminRoute = AdminRouteImport.update({
   path: '/admin',
   getParentRoute: () => rootRouteImport,
 } as any)
-const ForgotPasswordRoute = ForgotPasswordRouteImport.update({
-  id: '/forgot-password',
-  path: '/forgot-password',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const LoginRoute = LoginRouteImport.update({
-  id: '/login',
-  path: '/login',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const ResetPasswordRoute = ResetPasswordRouteImport.update({
-  id: '/reset-password',
-  path: '/reset-password',
-  getParentRoute: () => rootRouteImport,
-} as any)
 const RobotsDottxtRoute = RobotsDottxtRouteImport.update({
   id: '/robots.txt',
   path: '/robots.txt',
@@ -91,6 +76,21 @@ const ShopIndexRoute = ShopIndexRouteImport.update({
 const ShopCartRoute = ShopCartRouteImport.update({
   id: '/cart',
   path: '/cart',
+  getParentRoute: () => ShopRoute,
+} as any)
+const ShopForgotPasswordRoute = ShopForgotPasswordRouteImport.update({
+  id: '/forgot-password',
+  path: '/forgot-password',
+  getParentRoute: () => ShopRoute,
+} as any)
+const ShopLoginRoute = ShopLoginRouteImport.update({
+  id: '/login',
+  path: '/login',
+  getParentRoute: () => ShopRoute,
+} as any)
+const ShopResetPasswordRoute = ShopResetPasswordRouteImport.update({
+  id: '/reset-password',
+  path: '/reset-password',
   getParentRoute: () => ShopRoute,
 } as any)
 const AccountIndexRoute = AccountIndexRouteImport.update({
@@ -218,12 +218,12 @@ export interface FileRoutesByFullPath {
   '/': typeof ShopIndexRoute
   '/account': typeof AccountRouteWithChildren
   '/admin': typeof AdminRouteWithChildren
-  '/forgot-password': typeof ForgotPasswordRoute
-  '/login': typeof LoginRoute
-  '/reset-password': typeof ResetPasswordRoute
   '/robots.txt': typeof RobotsDottxtRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/cart': typeof ShopCartRoute
+  '/forgot-password': typeof ShopForgotPasswordRoute
+  '/login': typeof ShopLoginRoute
+  '/reset-password': typeof ShopResetPasswordRoute
   '/account/addresses': typeof AccountAddressesRoute
   '/account/': typeof AccountIndexRoute
   '/admin/': typeof AdminIndexRoute
@@ -250,12 +250,12 @@ export interface FileRoutesByFullPath {
   '/admin/settings/': typeof AdminSettingsIndexRoute
 }
 export interface FileRoutesByTo {
-  '/forgot-password': typeof ForgotPasswordRoute
-  '/login': typeof LoginRoute
-  '/reset-password': typeof ResetPasswordRoute
   '/robots.txt': typeof RobotsDottxtRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/cart': typeof ShopCartRoute
+  '/forgot-password': typeof ShopForgotPasswordRoute
+  '/login': typeof ShopLoginRoute
+  '/reset-password': typeof ShopResetPasswordRoute
   '/account/addresses': typeof AccountAddressesRoute
   '/': typeof ShopIndexRoute
   '/account': typeof AccountIndexRoute
@@ -287,12 +287,12 @@ export interface FileRoutesById {
   '/_shop': typeof ShopRouteWithChildren
   '/account': typeof AccountRouteWithChildren
   '/admin': typeof AdminRouteWithChildren
-  '/forgot-password': typeof ForgotPasswordRoute
-  '/login': typeof LoginRoute
-  '/reset-password': typeof ResetPasswordRoute
   '/robots.txt': typeof RobotsDottxtRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/_shop/cart': typeof ShopCartRoute
+  '/_shop/forgot-password': typeof ShopForgotPasswordRoute
+  '/_shop/login': typeof ShopLoginRoute
+  '/_shop/reset-password': typeof ShopResetPasswordRoute
   '/account/addresses': typeof AccountAddressesRoute
   '/_shop/': typeof ShopIndexRoute
   '/account/': typeof AccountIndexRoute
@@ -325,12 +325,12 @@ export interface FileRouteTypes {
     | '/'
     | '/account'
     | '/admin'
-    | '/forgot-password'
-    | '/login'
-    | '/reset-password'
     | '/robots.txt'
     | '/sitemap.xml'
     | '/cart'
+    | '/forgot-password'
+    | '/login'
+    | '/reset-password'
     | '/account/addresses'
     | '/account/'
     | '/admin/'
@@ -357,12 +357,12 @@ export interface FileRouteTypes {
     | '/admin/settings/'
   fileRoutesByTo: FileRoutesByTo
   to:
-    | '/forgot-password'
-    | '/login'
-    | '/reset-password'
     | '/robots.txt'
     | '/sitemap.xml'
     | '/cart'
+    | '/forgot-password'
+    | '/login'
+    | '/reset-password'
     | '/account/addresses'
     | '/'
     | '/account'
@@ -393,12 +393,12 @@ export interface FileRouteTypes {
     | '/_shop'
     | '/account'
     | '/admin'
-    | '/forgot-password'
-    | '/login'
-    | '/reset-password'
     | '/robots.txt'
     | '/sitemap.xml'
     | '/_shop/cart'
+    | '/_shop/forgot-password'
+    | '/_shop/login'
+    | '/_shop/reset-password'
     | '/account/addresses'
     | '/_shop/'
     | '/account/'
@@ -430,9 +430,6 @@ export interface RootRouteChildren {
   ShopRoute: typeof ShopRouteWithChildren
   AccountRoute: typeof AccountRouteWithChildren
   AdminRoute: typeof AdminRouteWithChildren
-  ForgotPasswordRoute: typeof ForgotPasswordRoute
-  LoginRoute: typeof LoginRoute
-  ResetPasswordRoute: typeof ResetPasswordRoute
   RobotsDottxtRoute: typeof RobotsDottxtRoute
   SitemapDotxmlRoute: typeof SitemapDotxmlRoute
   ApiAuthSplatRoute: typeof ApiAuthSplatRoute
@@ -463,27 +460,6 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AdminRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/forgot-password': {
-      id: '/forgot-password'
-      path: '/forgot-password'
-      fullPath: '/forgot-password'
-      preLoaderRoute: typeof ForgotPasswordRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/login': {
-      id: '/login'
-      path: '/login'
-      fullPath: '/login'
-      preLoaderRoute: typeof LoginRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/reset-password': {
-      id: '/reset-password'
-      path: '/reset-password'
-      fullPath: '/reset-password'
-      preLoaderRoute: typeof ResetPasswordRouteImport
-      parentRoute: typeof rootRouteImport
-    }
     '/robots.txt': {
       id: '/robots.txt'
       path: '/robots.txt'
@@ -510,6 +486,27 @@ declare module '@tanstack/react-router' {
       path: '/cart'
       fullPath: '/cart'
       preLoaderRoute: typeof ShopCartRouteImport
+      parentRoute: typeof ShopRoute
+    }
+    '/_shop/forgot-password': {
+      id: '/_shop/forgot-password'
+      path: '/forgot-password'
+      fullPath: '/forgot-password'
+      preLoaderRoute: typeof ShopForgotPasswordRouteImport
+      parentRoute: typeof ShopRoute
+    }
+    '/_shop/login': {
+      id: '/_shop/login'
+      path: '/login'
+      fullPath: '/login'
+      preLoaderRoute: typeof ShopLoginRouteImport
+      parentRoute: typeof ShopRoute
+    }
+    '/_shop/reset-password': {
+      id: '/_shop/reset-password'
+      path: '/reset-password'
+      fullPath: '/reset-password'
+      preLoaderRoute: typeof ShopResetPasswordRouteImport
       parentRoute: typeof ShopRoute
     }
     '/account/': {
@@ -685,6 +682,9 @@ declare module '@tanstack/react-router' {
 
 interface ShopRouteChildren {
   ShopCartRoute: typeof ShopCartRoute
+  ShopForgotPasswordRoute: typeof ShopForgotPasswordRoute
+  ShopLoginRoute: typeof ShopLoginRoute
+  ShopResetPasswordRoute: typeof ShopResetPasswordRoute
   ShopIndexRoute: typeof ShopIndexRoute
   ShopCheckoutSuccessRoute: typeof ShopCheckoutSuccessRoute
   ShopPagesSlugRoute: typeof ShopPagesSlugRoute
@@ -695,6 +695,9 @@ interface ShopRouteChildren {
 
 const ShopRouteChildren: ShopRouteChildren = {
   ShopCartRoute: ShopCartRoute,
+  ShopForgotPasswordRoute: ShopForgotPasswordRoute,
+  ShopLoginRoute: ShopLoginRoute,
+  ShopResetPasswordRoute: ShopResetPasswordRoute,
   ShopIndexRoute: ShopIndexRoute,
   ShopCheckoutSuccessRoute: ShopCheckoutSuccessRoute,
   ShopPagesSlugRoute: ShopPagesSlugRoute,
@@ -758,9 +761,6 @@ const rootRouteChildren: RootRouteChildren = {
   ShopRoute: ShopRouteWithChildren,
   AccountRoute: AccountRouteWithChildren,
   AdminRoute: AdminRouteWithChildren,
-  ForgotPasswordRoute: ForgotPasswordRoute,
-  LoginRoute: LoginRoute,
-  ResetPasswordRoute: ResetPasswordRoute,
   RobotsDottxtRoute: RobotsDottxtRoute,
   SitemapDotxmlRoute: SitemapDotxmlRoute,
   ApiAuthSplatRoute: ApiAuthSplatRoute,

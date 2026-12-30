@@ -3,6 +3,7 @@
   "private": false,
   "type": "module",
   "imports": {
+    "#/db/*": "./db/*",
     "#/*": "./src/*"
   },
   "scripts": {

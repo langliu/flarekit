@@ -38,17 +38,18 @@ pnpm dev        # http://localhost:5959
 pnpm exec void db execute "UPDATE user SET role='admin' WHERE email='you@example.com'"
 ```
 
-之后访问 `/admin` 进入后台。
+之后访问 `/admin` 进入后台。配置了 `ADMIN_HOST` 时，后台只在 `https://<ADMIN_HOST>/admin` 打开。
 
 ## 环境变量
 
-| 变量                                        | 必填 | 说明                                                                                 |
-| ------------------------------------------- | ---- | ------------------------------------------------------------------------------------ |
-| `BETTER_AUTH_SECRET`                        | 是   | Better Auth 会话签名密钥                                                             |
-| `PAYPAL_CLIENT_ID` / `PAYPAL_CLIENT_SECRET` | 否   | PayPal API 凭据；未配置时结算不可用                                                  |
-| `PAYPAL_API_BASE`                           | 否   | 默认沙箱 `https://api-m.sandbox.paypal.com`，正式环境改为 `https://api-m.paypal.com` |
-| `PAYPAL_WEBHOOK_ID`                         | 否   | PayPal webhook 校验 ID，用于接收支付/退款回调                                        |
-| `RESEND_API_KEY` / `EMAIL_FROM`             | 否   | 配置后发送下单确认、邮箱验证与重置密码邮件                                           |
+| 变量                                        | 必填 | 说明                                                                                                                                                                             |
+| ------------------------------------------- | ---- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `BETTER_AUTH_SECRET`                        | 是   | Better Auth 会话签名密钥                                                                                                                                                         |
+| `PAYPAL_CLIENT_ID` / `PAYPAL_CLIENT_SECRET` | 否   | PayPal API 凭据；未配置时结算不可用                                                                                                                                              |
+| `PAYPAL_API_BASE`                           | 否   | 默认沙箱 `https://api-m.sandbox.paypal.com`，正式环境改为 `https://api-m.paypal.com`                                                                                             |
+| `PAYPAL_WEBHOOK_ID`                         | 否   | PayPal webhook 校验 ID，用于接收支付/退款回调                                                                                                                                    |
+| `RESEND_API_KEY` / `EMAIL_FROM`             | 否   | 配置后发送下单确认、邮箱验证与重置密码邮件                                                                                                                                       |
+| `ADMIN_HOST`                                | 否   | 把后台放到独立主机名（如 `admin.example.com`，须与请求的 Host 头完全一致）。设置后商店域名下的 `/admin` 返回 404，后台接口拒绝其他主机名的请求，管理员会话 cookie 也不会发到商店 |
 
 ## 脚本
 
@@ -75,6 +76,7 @@ db/
   migrations/       生成的 SQL 迁移
 docs/
   missing-features.md  功能缺失清单（后续迭代参考）
+  ui-design-system.md  UI 审计、设计规范与改版说明
 src/
   start.ts          全局请求中间件（CSRF、安全响应头）
   lib/              业务逻辑与 server functions（catalog、cart、checkout、coupon、prefs、uploads、admin-*）
@@ -89,6 +91,10 @@ src/
     api/            认证、PayPal webhook、上传文件读取
   styles.css        Tailwind 与主题变量
 ```
+
+## 设计系统
+
+界面令牌、间距/字体/图标规范与本次改版说明见 [docs/ui-design-system.md](docs/ui-design-system.md)。
 
 ## 功能概览
 
@@ -117,3 +123,17 @@ pnpm exec void deploy
 ```bash
 pnpm exec void db migrate --remote
 ```
+
+### 后台使用独立域名（推荐）
+
+不设置 `ADMIN_HOST` 时，后台和商店共用一个域名。上线后建议分开：
+
+1. 域名已托管在 Cloudflare 时，在 `void.config.ts` 里给同一个 Worker 加上后台主机名：
+
+   ```ts
+   cloudflare: { routes: [{ pattern: 'admin.example.com', custom_domain: true }] },
+   ```
+
+2. 给 Worker 设置环境变量 `ADMIN_HOST=admin.example.com`，重新部署。
+
+之后商店页头的后台链接会指向新地址，后台主机名不再向已登录用户展示商店页面（需要的话可单独套一层 Cloudflare Access）。本地想先体验，用 `ADMIN_HOST=admin.localhost:5959 pnpm dev` 启动后打开 `http://admin.localhost:5959/admin`（Chrome 支持 `*.localhost`）。

@@ -126,7 +126,7 @@ const products: SeedProduct[] = [
   },
 ]
 
-export default defineSeed<typeof import('./schema')>(async ({ db, schema }) => {
+export default defineSeed<typeof import('#/db/schema')>(async ({ db, schema }) => {
   const now = new Date().toISOString()
 
   await db.insert(schema.category).values(categories)

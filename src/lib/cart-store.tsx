@@ -1,6 +1,6 @@
 import { createContext, useCallback, useContext, useMemo, useSyncExternalStore } from 'react'
 
-import { MAX_CART_QUANTITY, type CartItem } from './cart-types'
+import { MAX_CART_QUANTITY, type CartItem } from '#/lib/cart-types'
 
 const STORAGE_KEY = 'flarekit-cart'
 const EMPTY: CartItem[] = []

@@ -1,20 +1,27 @@
 import { Link, createFileRoute, useRouter } from '@tanstack/react-router'
 import { useState } from 'react'
 
-import { Button } from '../../components/ui/button'
-import { Input } from '../../components/ui/input'
-import { deleteAccount } from '../../lib/account'
-import { authClient } from '../../lib/auth-client'
-import { fetchMyOrders } from '../../lib/checkout'
-import { formatMoney } from '../../lib/format'
-import { useT } from '../../lib/prefs-context'
-import { SITE_NAME } from '../../lib/site'
+import { Button } from '#/components/ui/button'
+import { Input } from '#/components/ui/input'
+import { Label } from '#/components/ui/label'
+import { deleteAccount } from '#/lib/account'
+import { authClient } from '#/lib/auth-client'
+import { fetchMyOrders } from '#/lib/checkout'
+import { formatMoney } from '#/lib/format'
+import { useT } from '#/lib/prefs-context'
+import { SITE_NAME } from '#/lib/site'
 
 export const Route = createFileRoute('/account/')({
   loader: () => fetchMyOrders(),
   head: () => ({ meta: [{ title: `Your account · ${SITE_NAME}` }] }),
   component: AccountHome,
 })
+
+function statusClass(status: string) {
+  if (['paid', 'shipped', 'delivered'].includes(status)) return 'bg-brand-soft text-brand'
+  if (['failed', 'cancelled'].includes(status)) return 'bg-danger-soft text-danger'
+  return 'bg-surface-2 text-ink-soft'
+}
 
 function AccountHome() {
   const { session } = Route.useRouteContext()
@@ -23,108 +30,120 @@ function AccountHome() {
 
   return (
     <>
-      <h1 className='m-0 text-2xl font-bold tracking-tight'>{t('account.title')}</h1>
-      <p className='mt-2 text-[var(--sea-ink-soft)]'>
-        {t('account.signedInAs')}{' '}
-        <strong className='font-semibold text-[var(--sea-ink)]'>{session.user.email}</strong>
-      </p>
-      {session.isAdmin && (
-        <p className='mt-4'>
-          <Link to='/admin' className='underline'>
+      <div className='flex flex-wrap items-start justify-between gap-4'>
+        <div>
+          <h1 className='page-title m-0'>{t('account.title')}</h1>
+          <p className='muted m-0 mt-2 text-sm'>
+            {t('account.signedInAs')}{' '}
+            <strong className='text-ink font-medium'>{session.user.email}</strong>
+          </p>
+        </div>
+        {session.isAdmin && (
+          <Button variant='outline' size='sm' render={<Link to='/admin' />}>
             {t('account.openAdmin')}
-          </Link>
-        </p>
-      )}
+          </Button>
+        )}
+      </div>
 
-      {session.user.image && (
-        <img
-          src={session.user.image}
-          alt={session.user.name}
-          className='mt-4 h-20 w-20 rounded-full border border-[var(--line)] object-cover'
-        />
-      )}
-
-      <ProfileNameForm initialName={session.user.name} />
-      <AvatarForm initialImage={session.user.image} />
-      <ChangePasswordForm />
-      <VerifyEmailSection email={session.user.email} />
-
-      <p className='mt-4'>
-        <Link to='/account/addresses' className='underline'>
-          {t('addresses.title')}
-        </Link>
-      </p>
-
-      <h2 className='mt-10 text-xl font-bold tracking-tight'>{t('account.orders')}</h2>
-      {orders.length === 0 ? (
-        <p className='mt-3 text-[var(--sea-ink-soft)]'>
-          {t('account.noOrders')}{' '}
-          <Link to='/products' className='underline'>
-            {t('account.startShopping')}
-          </Link>
-        </p>
-      ) : (
-        <ul className='mt-4 grid gap-4'>
-          {orders.map((order) => (
-            <li key={order.id} className='rounded-2xl border border-[var(--line)] p-4'>
-              <div className='flex flex-wrap items-baseline justify-between gap-2'>
-                <Link
-                  to='/account/orders/$id'
-                  params={{ id: order.id }}
-                  className='font-mono text-sm text-[var(--sea-ink-soft)] underline'
-                >
-                  {order.id}
-                </Link>
-                <span className='text-sm text-[var(--sea-ink-soft)]'>
-                  {new Date(order.createdAt).toLocaleString()}
-                </span>
-              </div>
-              <ul className='mt-3 grid gap-1 text-sm'>
-                {order.items.map((item, index) => (
-                  <li key={index}>
-                    <Link
-                      to='/products/$slug'
-                      params={{ slug: item.productSlug }}
-                      className='text-[var(--sea-ink)] underline-offset-4 hover:underline'
+      <section className='surface mt-8 p-6'>
+        <h2 className='section-title m-0'>{t('account.orders')}</h2>
+        {orders.length === 0 ? (
+          <p className='muted m-0 mt-4 text-sm'>
+            {t('account.noOrders')}{' '}
+            <Link to='/products' className='text-link'>
+              {t('account.startShopping')}
+            </Link>
+          </p>
+        ) : (
+          <ul className='divide-line m-0 mt-4 list-none divide-y p-0'>
+            {orders.map((order) => (
+              <li key={order.id} className='py-6 first:pt-0 last:pb-0'>
+                <div className='flex flex-wrap items-start justify-between gap-4'>
+                  <div className='min-w-0'>
+                    <div className='flex flex-wrap items-baseline gap-3'>
+                      <Link
+                        to='/account/orders/$id'
+                        params={{ id: order.id }}
+                        className='text-ink hover:text-brand font-mono text-sm font-medium'
+                      >
+                        #{order.id.slice(0, 8)}
+                      </Link>
+                      <span className='muted text-xs'>
+                        {new Date(order.createdAt).toLocaleString()}
+                      </span>
+                    </div>
+                    <ul className='muted m-0 mt-2 list-none p-0 text-sm'>
+                      {order.items.map((item, index) => (
+                        <li key={index}>
+                          <Link
+                            to='/products/$slug'
+                            params={{ slug: item.productSlug }}
+                            className='text-ink hover:text-brand'
+                          >
+                            {item.productName}
+                          </Link>{' '}
+                          — {item.variantName} × {item.quantity}
+                        </li>
+                      ))}
+                    </ul>
+                    {order.status === 'pending' && order.paypalOrderId && (
+                      <p className='muted m-0 mt-2 text-sm'>
+                        {t('account.paymentNotCompleted')}{' '}
+                        <Link
+                          to='/checkout/success'
+                          search={{ token: order.paypalOrderId }}
+                          className='text-link'
+                        >
+                          {t('account.checkPayment')}
+                        </Link>
+                      </p>
+                    )}
+                  </div>
+                  <div className='flex flex-col items-end gap-2'>
+                    <span
+                      className={`rounded-full px-2 py-1 text-xs font-medium ${statusClass(order.status)}`}
                     >
-                      {item.productName}
-                    </Link>{' '}
-                    — {item.variantName} × {item.quantity}
-                  </li>
-                ))}
-              </ul>
-              <div className='mt-3 flex flex-wrap items-center justify-between gap-2'>
-                <span
-                  className={`text-sm font-semibold ${
-                    ['paid', 'shipped', 'delivered'].includes(order.status)
-                      ? 'text-[var(--sea-ink)]'
-                      : ['failed', 'cancelled'].includes(order.status)
-                        ? 'text-destructive'
-                        : 'text-[var(--sea-ink-soft)]'
-                  }`}
-                >
-                  {order.status}
-                </span>
-                <span className='font-semibold'>
-                  {formatMoney(order.totalCents, order.currency)}
-                </span>
-              </div>
-              {order.status === 'pending' && order.paypalOrderId && (
-                <p className='mt-2 text-sm text-[var(--sea-ink-soft)]'>
-                  {t('account.paymentNotCompleted')}{' '}
-                  <Link
-                    to='/checkout/success'
-                    search={{ token: order.paypalOrderId }}
-                    className='underline'
-                  >
-                    {t('account.checkPayment')}
-                  </Link>
-                </p>
-              )}
-            </li>
-          ))}
-        </ul>
-      )}
+                      {order.status}
+                    </span>
+                    <span className='price text-sm font-semibold'>
+                      {formatMoney(order.totalCents, order.currency)}
+                    </span>
+                  </div>
+                </div>
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
+
+      <section className='surface mt-6 p-6'>
+        <h2 className='section-title m-0'>{t('account.profileTitle')}</h2>
+        <div className='mt-6 flex items-center gap-4'>
+          {session.user.image ? (
+            <img
+              src={session.user.image}
+              alt={session.user.name}
+              className='border-line size-16 rounded-full border object-cover'
+            />
+          ) : (
+            <span className='bg-brand-soft text-brand flex size-16 shrink-0 items-center justify-center rounded-full text-xl font-semibold'>
+              {session.user.name.slice(0, 1).toUpperCase()}
+            </span>
+          )}
+          <div className='min-w-0'>
+            <p className='text-ink m-0 font-medium'>{session.user.name}</p>
+            <p className='muted m-0 truncate text-sm'>{session.user.email}</p>
+          </div>
+        </div>
+        <ProfileNameForm initialName={session.user.name} />
+        <AvatarForm initialImage={session.user.image} />
+      </section>
+
+      <section className='surface mt-6 p-6'>
+        <h2 className='section-title m-0'>{t('account.securityTitle')}</h2>
+        <ChangePasswordForm />
+        <VerifyEmailSection email={session.user.email} />
+      </section>
 
       <DeleteAccountForm />
     </>
@@ -158,15 +177,15 @@ function ProfileNameForm({ initialName }: { initialName: string }) {
   }
 
   return (
-    <form onSubmit={saveName} className='mt-6 flex flex-wrap items-center gap-3'>
-      <label className='flex items-center gap-2 text-sm'>
-        {t('account.displayName')}
-        <Input value={name} onChange={(event) => setName(event.target.value)} className='w-auto' />
-      </label>
-      <Button type='submit' disabled={saving}>
-        {saving ? t('account.saving') : t('account.save')}
-      </Button>
-      {message && <span className='text-sm text-[var(--sea-ink-soft)]'>{message}</span>}
+    <form onSubmit={saveName} className='mt-6 grid max-w-md gap-2'>
+      <Label htmlFor='account-name'>{t('account.displayName')}</Label>
+      <div className='flex gap-2'>
+        <Input id='account-name' value={name} onChange={(event) => setName(event.target.value)} />
+        <Button type='submit' disabled={saving}>
+          {saving ? t('account.saving') : t('account.save')}
+        </Button>
+      </div>
+      {message && <span className='muted text-sm'>{message}</span>}
     </form>
   )
 }
@@ -193,21 +212,21 @@ function AvatarForm({ initialImage }: { initialImage: string | null }) {
   }
 
   return (
-    <form onSubmit={saveAvatar} className='mt-4 flex flex-wrap items-center gap-3'>
-      <label className='flex items-center gap-2 text-sm'>
-        {t('account.avatar')}
+    <form onSubmit={saveAvatar} className='mt-6 grid max-w-md gap-2'>
+      <Label htmlFor='account-avatar'>{t('account.avatar')}</Label>
+      <div className='flex gap-2'>
         <Input
+          id='account-avatar'
           type='url'
           value={image}
           placeholder='https://…'
           onChange={(event) => setImage(event.target.value)}
-          className='w-64'
         />
-      </label>
-      <Button type='submit' disabled={saving}>
-        {saving ? t('account.saving') : t('account.avatarSave')}
-      </Button>
-      {message && <span className='text-sm text-[var(--sea-ink-soft)]'>{message}</span>}
+        <Button type='submit' disabled={saving}>
+          {saving ? t('account.saving') : t('account.avatarSave')}
+        </Button>
+      </div>
+      {message && <span className='muted text-sm'>{message}</span>}
     </form>
   )
 }
@@ -237,28 +256,33 @@ function ChangePasswordForm() {
   }
 
   return (
-    <form onSubmit={savePassword} className='mt-10 grid max-w-sm gap-3'>
-      <h2 className='m-0 text-xl font-bold tracking-tight'>{t('account.passwordTitle')}</h2>
-      <Input
-        name='currentPassword'
-        type='password'
-        autoComplete='current-password'
-        placeholder={t('account.currentPassword')}
-        required
-      />
-      <Input
-        name='newPassword'
-        type='password'
-        autoComplete='new-password'
-        minLength={8}
-        placeholder={t('account.newPassword')}
-        required
-      />
+    <form onSubmit={savePassword} className='mt-6 grid max-w-md gap-4'>
+      <div className='grid gap-2'>
+        <Label htmlFor='account-current-password'>{t('account.currentPassword')}</Label>
+        <Input
+          id='account-current-password'
+          name='currentPassword'
+          type='password'
+          autoComplete='current-password'
+          required
+        />
+      </div>
+      <div className='grid gap-2'>
+        <Label htmlFor='account-new-password'>{t('account.newPassword')}</Label>
+        <Input
+          id='account-new-password'
+          name='newPassword'
+          type='password'
+          autoComplete='new-password'
+          minLength={8}
+          required
+        />
+      </div>
       <div className='flex items-center gap-3'>
         <Button type='submit' disabled={saving}>
           {saving ? t('account.saving') : t('account.passwordSave')}
         </Button>
-        {message && <span className='text-sm text-[var(--sea-ink-soft)]'>{message}</span>}
+        {message && <span className='muted text-sm'>{message}</span>}
       </div>
     </form>
   )
@@ -281,12 +305,14 @@ function VerifyEmailSection({ email }: { email: string }) {
   }
 
   return (
-    <div className='mt-10 flex flex-wrap items-center gap-3'>
-      <h2 className='m-0 text-xl font-bold tracking-tight'>{t('account.verifyTitle')}</h2>
-      <Button type='button' variant='outline' disabled={pending} onClick={resend}>
-        {t('account.verifyResend')}
-      </Button>
-      {message && <span className='text-sm text-[var(--sea-ink-soft)]'>{message}</span>}
+    <div className='border-line mt-6 border-t pt-6'>
+      <h3 className='subsection-title m-0'>{t('account.verifyTitle')}</h3>
+      <div className='mt-4 flex flex-wrap items-center gap-3'>
+        <Button type='button' variant='outline' size='sm' disabled={pending} onClick={resend}>
+          {t('account.verifyResend')}
+        </Button>
+        {message && <span className='muted text-sm'>{message}</span>}
+      </div>
     </div>
   )
 }
@@ -315,20 +341,28 @@ function DeleteAccountForm() {
   }
 
   return (
-    <form onSubmit={onDelete} className='mt-12 grid max-w-sm gap-3'>
-      <h2 className='m-0 text-xl font-bold tracking-tight'>{t('account.deleteTitle')}</h2>
-      <p className='m-0 text-sm text-[var(--sea-ink-soft)]'>{t('account.deleteHint')}</p>
-      <Input
-        name='password'
-        type='password'
-        autoComplete='current-password'
-        placeholder={t('account.deletePassword')}
-        required
-      />
-      <Button type='submit' variant='destructive' disabled={pending}>
-        {pending ? t('account.saving') : t('account.deleteSubmit')}
-      </Button>
-      {error && <p className='text-destructive m-0 text-sm'>{error}</p>}
-    </form>
+    <section className='surface mt-6 p-6'>
+      <h2 className='section-title m-0'>{t('account.dangerZone')}</h2>
+      <form onSubmit={onDelete} className='mt-4 grid max-w-md gap-4'>
+        <h3 className='subsection-title text-danger m-0'>{t('account.deleteTitle')}</h3>
+        <p className='muted m-0 text-sm'>{t('account.deleteHint')}</p>
+        <div className='grid gap-2'>
+          <Label htmlFor='account-delete-password'>{t('account.deletePassword')}</Label>
+          <Input
+            id='account-delete-password'
+            name='password'
+            type='password'
+            autoComplete='current-password'
+            required
+          />
+        </div>
+        <div className='flex items-center gap-3'>
+          <Button type='submit' variant='destructive' disabled={pending}>
+            {pending ? t('account.saving') : t('account.deleteSubmit')}
+          </Button>
+          {error && <p className='text-danger m-0 text-sm'>{error}</p>}
+        </div>
+      </form>
+    </section>
   )
 }

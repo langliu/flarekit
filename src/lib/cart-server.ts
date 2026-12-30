@@ -1,10 +1,10 @@
-import { product, productImage, productVariant } from '@schema'
 import { and, asc, eq, inArray } from 'void/db'
 import { db } from 'void/db'
 
-import type { CartItem, CartLine, CartSummary } from './cart-types'
-import { convertCents } from './currency'
-import type { ServerPrefs } from './prefs-server'
+import { product, productImage, productVariant } from '#/db/schema'
+import type { CartItem, CartLine, CartSummary } from '#/lib/cart-types'
+import { convertCents } from '#/lib/currency'
+import type { ServerPrefs } from '#/lib/prefs-server'
 
 // Server-side source of truth for prices and stock; the browser cart only stores ids and quantities.
 export async function resolveCart(items: CartItem[], prefs: ServerPrefs): Promise<CartSummary> {

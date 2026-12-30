@@ -1,8 +1,8 @@
 import { createFileRoute, notFound } from '@tanstack/react-router'
 
-import { fetchPublicPage } from '../../../lib/pages'
-import { useLocalized } from '../../../lib/prefs-context'
-import { SITE_NAME } from '../../../lib/site'
+import { fetchPublicPage } from '#/lib/pages'
+import { useLocalized } from '#/lib/prefs-context'
+import { SITE_NAME } from '#/lib/site'
 
 export const Route = createFileRoute('/_shop/pages/$slug')({
   loader: async ({ params }) => {
@@ -34,11 +34,9 @@ function PublicPage() {
   const localized = useLocalized()
 
   return (
-    <article className='page-wrap mx-auto max-w-2xl px-4 py-12'>
-      <h1 className='m-0 text-3xl font-bold tracking-tight text-[var(--sea-ink)]'>
-        {localized({ en: page.titleEn, zh: page.titleZh })}
-      </h1>
-      <p className='mt-6 leading-relaxed whitespace-pre-line text-[var(--sea-ink-soft)]'>
+    <article className='page-wrap max-w-2xl py-12'>
+      <h1 className='page-title m-0'>{localized({ en: page.titleEn, zh: page.titleZh })}</h1>
+      <p className='text-ink-soft mt-6 leading-7 whitespace-pre-line'>
         {localized({ en: page.bodyEn, zh: page.bodyZh })}
       </p>
     </article>

@@ -1,15 +1,15 @@
 import { Link, createFileRoute, notFound, useRouter } from '@tanstack/react-router'
 import { useState } from 'react'
 
-import { Button } from '../../../components/ui/button'
-import { Input } from '../../../components/ui/input'
+import { Button } from '#/components/ui/button'
+import { Input } from '#/components/ui/input'
 import {
   Select,
   SelectContent,
   SelectItem,
   SelectTrigger,
   SelectValue,
-} from '../../../components/ui/select'
+} from '#/components/ui/select'
 import {
   Table,
   TableHeader,
@@ -17,15 +17,11 @@ import {
   TableRow,
   TableHead,
   TableCell,
-} from '../../../components/ui/table'
-import {
-  ORDER_STATUSES,
-  fetchAdminOrder,
-  refundOrder,
-  updateOrderStatus,
-} from '../../../lib/admin-orders'
-import { formatMoney } from '../../../lib/format'
-import { SITE_NAME } from '../../../lib/site'
+} from '#/components/ui/table'
+import { ORDER_STATUSES, fetchAdminOrder, refundOrder, updateOrderStatus } from '#/lib/admin-orders'
+import { formatMoney } from '#/lib/format'
+import { useErrorMessage, useT } from '#/lib/prefs-context'
+import { SITE_NAME } from '#/lib/site'
 
 export const Route = createFileRoute('/admin/orders/$id')({
   loader: async ({ params }) => {
@@ -44,15 +40,14 @@ type OrderStatus = (typeof ORDER_STATUSES)[number]
 function AdminOrderDetail() {
   const order = Route.useLoaderData()
   const router = useRouter()
+  const t = useT()
+  const errorMessage = useErrorMessage()
   const [status, setStatus] = useState<OrderStatus>(order.status)
   const [trackingNumber, setTrackingNumber] = useState(order.trackingNumber ?? '')
   const [saving, setSaving] = useState(false)
   const [refunding, setRefunding] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const canRefund = ['paid', 'shipped', 'delivered'].includes(order.status)
-
-  const errorMessage = (cause: unknown, fallback: string) =>
-    cause instanceof Error ? cause.message : fallback
 
   async function saveStatus() {
     setSaving(true)
@@ -61,26 +56,21 @@ function AdminOrderDetail() {
       await updateOrderStatus({ data: { id: order.id, status, trackingNumber } })
       await router.invalidate()
     } catch (cause) {
-      setError(errorMessage(cause, 'Could not update status.'))
+      setError(errorMessage(cause, 'admin.orders.statusFailed'))
     } finally {
       setSaving(false)
     }
   }
 
   async function onRefund() {
-    if (
-      !window.confirm(
-        'Refund this order through PayPal and return the items to stock? This cannot be undone.',
-      )
-    )
-      return
+    if (!window.confirm(t('admin.orders.refundConfirm'))) return
     setRefunding(true)
     setError(null)
     try {
       await refundOrder({ data: { id: order.id } })
       await router.invalidate()
     } catch (cause) {
-      setError(errorMessage(cause, 'Could not refund the order.'))
+      setError(errorMessage(cause, 'admin.orders.refundFailed'))
     } finally {
       setRefunding(false)
     }
@@ -89,101 +79,101 @@ function AdminOrderDetail() {
   return (
     <section>
       <p className='m-0 text-sm'>
-        <Link to='/admin/orders' className='text-[var(--sea-ink-soft)] underline'>
-          ← Orders
+        <Link to='/admin/orders' className='text-link text-sm'>
+          {t('admin.orders.back')}
         </Link>
       </p>
-      <h1 className='m-0 mt-3 text-2xl font-bold tracking-tight'>Order</h1>
-      <p className='m-0 mt-1 font-mono text-sm text-[var(--sea-ink-soft)]'>{order.id}</p>
+      <h1 className='page-title m-0 mt-4'>{t('admin.orders.detailTitle')}</h1>
+      <p className='text-ink-soft m-0 mt-1 font-mono text-sm'>{order.id}</p>
 
-      <dl className='mt-6 grid max-w-xl gap-2 text-sm'>
+      <dl className='surface m-0 mt-6 grid max-w-xl gap-3 p-6 text-sm'>
         <div className='flex gap-3'>
-          <dt className='w-28 text-[var(--sea-ink-soft)]'>Created</dt>
+          <dt className='text-ink-soft w-28'>{t('admin.common.created')}</dt>
           <dd className='m-0'>{new Date(order.createdAt).toLocaleString()}</dd>
         </div>
         {order.paidAt && (
           <div className='flex gap-3'>
-            <dt className='w-28 text-[var(--sea-ink-soft)]'>Paid</dt>
+            <dt className='text-ink-soft w-28'>{t('admin.common.paid')}</dt>
             <dd className='m-0'>{new Date(order.paidAt).toLocaleString()}</dd>
           </div>
         )}
         <div className='flex gap-3'>
-          <dt className='w-28 text-[var(--sea-ink-soft)]'>Email</dt>
+          <dt className='text-ink-soft w-28'>{t('admin.common.email')}</dt>
           <dd className='m-0'>{order.email ?? '—'}</dd>
         </div>
         <div className='flex gap-3'>
-          <dt className='w-28 text-[var(--sea-ink-soft)]'>PayPal order</dt>
+          <dt className='text-ink-soft w-28'>{t('admin.orders.paypalOrder')}</dt>
           <dd className='m-0 font-mono text-xs'>{order.paypalOrderId ?? '—'}</dd>
         </div>
         <div className='flex gap-3'>
-          <dt className='w-28 text-[var(--sea-ink-soft)]'>Capture</dt>
+          <dt className='text-ink-soft w-28'>{t('admin.orders.capture')}</dt>
           <dd className='m-0 font-mono text-xs'>{order.paypalCaptureId ?? '—'}</dd>
         </div>
         <div className='flex gap-3'>
-          <dt className='w-28 shrink-0 text-[var(--sea-ink-soft)]'>Shipping</dt>
+          <dt className='text-ink-soft w-28 shrink-0'>{t('admin.common.shipping')}</dt>
           <dd className='m-0 whitespace-pre-line'>{order.shippingAddress ?? '—'}</dd>
         </div>
         {order.shippedAt && (
           <div className='flex gap-3'>
-            <dt className='w-28 text-[var(--sea-ink-soft)]'>Shipped</dt>
+            <dt className='text-ink-soft w-28'>{t('admin.common.shipped')}</dt>
             <dd className='m-0'>{new Date(order.shippedAt).toLocaleString()}</dd>
           </div>
         )}
         {order.refundedAt && (
           <div className='flex gap-3'>
-            <dt className='w-28 text-[var(--sea-ink-soft)]'>Refunded</dt>
+            <dt className='text-ink-soft w-28'>{t('admin.common.refunded')}</dt>
             <dd className='m-0'>{new Date(order.refundedAt).toLocaleString()}</dd>
           </div>
         )}
       </dl>
 
-      <Table className='mt-8 w-full max-w-xl border-collapse text-sm'>
+      <Table className='mt-8'>
         <TableHeader>
-          <TableRow className='border-b border-[var(--line)] text-left text-[var(--sea-ink-soft)]'>
-            <TableHead className='py-2 font-medium'>Product</TableHead>
-            <TableHead className='py-2 font-medium'>Variant</TableHead>
-            <TableHead className='py-2 font-medium'>SKU</TableHead>
-            <TableHead className='py-2 font-medium'>Qty</TableHead>
-            <TableHead className='py-2 text-right font-medium'>Total</TableHead>
+          <TableRow className='text-left'>
+            <TableHead>{t('admin.dashboard.product')}</TableHead>
+            <TableHead>{t('admin.dashboard.variant')}</TableHead>
+            <TableHead>{t('admin.dashboard.sku')}</TableHead>
+            <TableHead>{t('admin.common.qty')}</TableHead>
+            <TableHead className='text-right'>{t('admin.common.total')}</TableHead>
           </TableRow>
         </TableHeader>
         <TableBody>
           {order.items.map((item) => (
-            <TableRow key={item.id} className='border-b border-[var(--line)]'>
-              <TableCell className='py-2'>
+            <TableRow key={item.id}>
+              <TableCell>
                 <Link
                   to='/products/$slug'
                   params={{ slug: item.productSlug }}
-                  className='underline'
+                  className='text-link'
                 >
                   {item.productName}
                 </Link>
               </TableCell>
-              <TableCell className='py-2'>{item.variantName}</TableCell>
-              <TableCell className='py-2 font-mono text-xs'>{item.sku}</TableCell>
-              <TableCell className='py-2'>{item.quantity}</TableCell>
-              <TableCell className='py-2 text-right'>
+              <TableCell>{item.variantName}</TableCell>
+              <TableCell className='font-mono text-xs'>{item.sku}</TableCell>
+              <TableCell>{item.quantity}</TableCell>
+              <TableCell className='text-right'>
                 {formatMoney(item.lineTotalCents, order.currency)}
               </TableCell>
             </TableRow>
           ))}
         </TableBody>
       </Table>
-      <p className='mt-4 text-right text-sm text-[var(--sea-ink-soft)]'>
-        Subtotal: {formatMoney(order.subtotalCents, order.currency)} · Discount:{' '}
-        {formatMoney(order.discountCents, order.currency)} · Shipping:{' '}
-        {formatMoney(order.shippingCents, order.currency)} · Tax:{' '}
-        {formatMoney(order.taxCents, order.currency)}
+      <p className='text-ink-soft mt-4 text-right text-sm'>
+        {t('admin.common.subtotal')}: {formatMoney(order.subtotalCents, order.currency)} ·{' '}
+        {t('admin.common.discount')}: {formatMoney(order.discountCents, order.currency)} ·{' '}
+        {t('admin.orders.shippingCost')}: {formatMoney(order.shippingCents, order.currency)} ·{' '}
+        {t('admin.orders.tax')}: {formatMoney(order.taxCents, order.currency)}
       </p>
       <p className='mt-1 text-right font-semibold'>
-        Total: {formatMoney(order.totalCents, order.currency)}
+        {t('admin.common.total')}: {formatMoney(order.totalCents, order.currency)}
       </p>
 
       <div className='mt-8 flex flex-wrap items-center gap-3'>
         <label className='flex items-center gap-2 text-sm'>
-          Status
+          {t('admin.common.status')}
           <Select
-            items={ORDER_STATUSES.map((value) => ({ value, label: value }))}
+            items={ORDER_STATUSES.map((value) => ({ value, label: t(`admin.status.${value}`) }))}
             value={status}
             onValueChange={(value) => value && setStatus(value as OrderStatus)}
           >
@@ -193,30 +183,30 @@ function AdminOrderDetail() {
             <SelectContent>
               {ORDER_STATUSES.map((value) => (
                 <SelectItem key={value} value={value}>
-                  {value}
+                  {t(`admin.status.${value}`)}
                 </SelectItem>
               ))}
             </SelectContent>
           </Select>
         </label>
         <label className='flex items-center gap-2 text-sm'>
-          Tracking
+          {t('admin.orders.tracking')}
           <Input
             value={trackingNumber}
             onChange={(event) => setTrackingNumber(event.target.value)}
-            placeholder='Tracking number'
+            placeholder={t('admin.orders.trackingPlaceholder')}
             className='w-48'
           />
         </label>
         <Button type='button' disabled={saving} onClick={saveStatus}>
-          {saving ? 'Saving…' : 'Save status'}
+          {saving ? t('admin.common.saving') : t('admin.orders.saveStatus')}
         </Button>
         {canRefund && (
           <Button type='button' variant='destructive' disabled={refunding} onClick={onRefund}>
-            {refunding ? 'Refunding…' : 'Refund via PayPal'}
+            {refunding ? t('admin.orders.refunding') : t('admin.orders.refundPaypal')}
           </Button>
         )}
-        {error && <span className='text-destructive text-sm'>{error}</span>}
+        {error && <span className='text-danger text-sm'>{error}</span>}
       </div>
     </section>
   )

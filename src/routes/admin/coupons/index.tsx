@@ -1,16 +1,16 @@
 import { createFileRoute, useRouter } from '@tanstack/react-router'
 import { useState } from 'react'
 
-import { Button } from '../../../components/ui/button'
-import { Input } from '../../../components/ui/input'
-import { Label } from '../../../components/ui/label'
+import { Button } from '#/components/ui/button'
+import { Input } from '#/components/ui/input'
+import { Label } from '#/components/ui/label'
 import {
   Select,
   SelectContent,
   SelectItem,
   SelectTrigger,
   SelectValue,
-} from '../../../components/ui/select'
+} from '#/components/ui/select'
 import {
   Table,
   TableHeader,
@@ -18,15 +18,11 @@ import {
   TableRow,
   TableHead,
   TableCell,
-} from '../../../components/ui/table'
-import {
-  createCoupon,
-  deleteCoupon,
-  fetchAdminCoupons,
-  setCouponActive,
-} from '../../../lib/admin-coupons'
-import { formatUsd } from '../../../lib/format'
-import { SITE_NAME } from '../../../lib/site'
+} from '#/components/ui/table'
+import { createCoupon, deleteCoupon, fetchAdminCoupons, setCouponActive } from '#/lib/admin-coupons'
+import { formatUsd } from '#/lib/format'
+import { useErrorMessage, useT } from '#/lib/prefs-context'
+import { SITE_NAME } from '#/lib/site'
 
 export const Route = createFileRoute('/admin/coupons/')({
   head: () => ({ meta: [{ title: `Coupons · Admin · ${SITE_NAME}` }] }),
@@ -37,6 +33,8 @@ export const Route = createFileRoute('/admin/coupons/')({
 function AdminCoupons() {
   const coupons = Route.useLoaderData()
   const router = useRouter()
+  const t = useT()
+  const errorMessage = useErrorMessage()
   const [code, setCode] = useState('')
   const [type, setType] = useState<'percent' | 'fixed'>('percent')
   const [value, setValue] = useState('')
@@ -52,11 +50,13 @@ function AdminCoupons() {
     const numericValue = type === 'percent' ? Number(value) : Math.round(Number(value) * 100)
     const minSubtotalCents = Math.round(Number(minSubtotal) * 100)
     if (!Number.isFinite(numericValue) || numericValue <= 0) {
-      setError(type === 'percent' ? 'Percent must be 1-100.' : 'Value must be a positive amount.')
+      setError(
+        type === 'percent' ? t('admin.coupons.percentInvalid') : t('admin.coupons.amountInvalid'),
+      )
       return
     }
     if (!Number.isFinite(minSubtotalCents) || minSubtotalCents < 0) {
-      setError('Minimum subtotal must be zero or positive.')
+      setError(t('admin.coupons.minSubtotalInvalid'))
       return
     }
     const parseLimit = (raw: string) => {
@@ -67,7 +67,7 @@ function AdminCoupons() {
     const maxUsesValue = parseLimit(maxUses)
     const maxPerUserValue = parseLimit(maxUsesPerUser)
     if (Number.isNaN(maxUsesValue) || Number.isNaN(maxPerUserValue)) {
-      setError('Usage limits must be positive whole numbers.')
+      setError(t('admin.coupons.limitsInvalid'))
       return
     }
     setPending(true)
@@ -92,7 +92,7 @@ function AdminCoupons() {
       setExpires('')
       await router.invalidate()
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : 'Could not create the coupon.')
+      setError(errorMessage(cause, 'admin.coupons.createFailed'))
     } finally {
       setPending(false)
     }
@@ -104,18 +104,18 @@ function AdminCoupons() {
   }
 
   async function onDelete(id: string, couponCode: string) {
-    if (!window.confirm(`Delete coupon "${couponCode}"? This cannot be undone.`)) return
+    if (!window.confirm(t('admin.coupons.deleteConfirm', { code: couponCode }))) return
     await deleteCoupon({ data: { id } })
     await router.invalidate()
   }
 
   return (
     <section>
-      <h1 className='m-0 text-2xl font-bold tracking-tight'>Coupons</h1>
+      <h1 className='page-title m-0'>{t('admin.coupons.title')}</h1>
 
-      <form onSubmit={onCreate} className='mt-6 grid max-w-2xl gap-3 sm:grid-cols-2'>
-        <div className='grid gap-1'>
-          <Label htmlFor='coupon-code'>Code</Label>
+      <form onSubmit={onCreate} className='surface mt-6 grid max-w-2xl gap-4 p-6 sm:grid-cols-2'>
+        <div className='grid gap-2'>
+          <Label htmlFor='coupon-code'>{t('admin.coupons.code')}</Label>
           <Input
             id='coupon-code'
             value={code}
@@ -124,12 +124,12 @@ function AdminCoupons() {
             required
           />
         </div>
-        <div className='grid gap-1'>
-          <Label htmlFor='coupon-type'>Type</Label>
+        <div className='grid gap-2'>
+          <Label htmlFor='coupon-type'>{t('admin.coupons.type')}</Label>
           <Select
             items={[
-              { value: 'percent', label: 'Percent off' },
-              { value: 'fixed', label: 'Fixed amount off (USD)' },
+              { value: 'percent', label: t('admin.coupons.percentOff') },
+              { value: 'fixed', label: t('admin.coupons.fixedOff') },
             ]}
             value={type}
             onValueChange={(value) => value && setType(value as 'percent' | 'fixed')}
@@ -138,14 +138,14 @@ function AdminCoupons() {
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
-              <SelectItem value='percent'>Percent off</SelectItem>
-              <SelectItem value='fixed'>Fixed amount off (USD)</SelectItem>
+              <SelectItem value='percent'>{t('admin.coupons.percentOff')}</SelectItem>
+              <SelectItem value='fixed'>{t('admin.coupons.fixedOff')}</SelectItem>
             </SelectContent>
           </Select>
         </div>
-        <div className='grid gap-1'>
+        <div className='grid gap-2'>
           <Label htmlFor='coupon-value'>
-            {type === 'percent' ? 'Percent (1-100)' : 'Amount (USD)'}
+            {type === 'percent' ? t('admin.coupons.percent') : t('admin.coupons.amount')}
           </Label>
           <Input
             id='coupon-value'
@@ -156,8 +156,8 @@ function AdminCoupons() {
             required
           />
         </div>
-        <div className='grid gap-1'>
-          <Label htmlFor='coupon-min'>Minimum subtotal (USD)</Label>
+        <div className='grid gap-2'>
+          <Label htmlFor='coupon-min'>{t('admin.coupons.minSubtotal')}</Label>
           <Input
             id='coupon-min'
             value={minSubtotal}
@@ -165,28 +165,28 @@ function AdminCoupons() {
             inputMode='decimal'
           />
         </div>
-        <div className='grid gap-1'>
-          <Label htmlFor='coupon-max-uses'>Total uses (optional)</Label>
+        <div className='grid gap-2'>
+          <Label htmlFor='coupon-max-uses'>{t('admin.coupons.totalUses')}</Label>
           <Input
             id='coupon-max-uses'
             value={maxUses}
             onChange={(event) => setMaxUses(event.target.value)}
             inputMode='numeric'
-            placeholder='Unlimited'
+            placeholder={t('admin.coupons.unlimited')}
           />
         </div>
-        <div className='grid gap-1'>
-          <Label htmlFor='coupon-max-per-user'>Uses per customer (optional)</Label>
+        <div className='grid gap-2'>
+          <Label htmlFor='coupon-max-per-user'>{t('admin.coupons.usesPerCustomer')}</Label>
           <Input
             id='coupon-max-per-user'
             value={maxUsesPerUser}
             onChange={(event) => setMaxUsesPerUser(event.target.value)}
             inputMode='numeric'
-            placeholder='Unlimited'
+            placeholder={t('admin.coupons.unlimited')}
           />
         </div>
-        <div className='grid gap-1'>
-          <Label htmlFor='coupon-expires'>Expires (optional)</Label>
+        <div className='grid gap-2'>
+          <Label htmlFor='coupon-expires'>{t('admin.coupons.expires')}</Label>
           <Input
             id='coupon-expires'
             type='date'
@@ -196,55 +196,57 @@ function AdminCoupons() {
         </div>
         <div className='flex items-end'>
           <Button type='submit' disabled={pending}>
-            {pending ? 'Creating…' : 'Create coupon'}
+            {pending ? t('admin.coupons.creating') : t('admin.coupons.create')}
           </Button>
         </div>
       </form>
       {error && (
-        <p role='alert' className='text-destructive mt-3 text-sm'>
+        <p role='alert' className='text-danger mt-3 text-sm'>
           {error}
         </p>
       )}
 
-      <Table className='mt-8 w-full border-collapse text-sm'>
+      <Table className='mt-8'>
         <TableHeader>
-          <TableRow className='border-b border-[var(--line)] text-left text-[var(--sea-ink-soft)]'>
-            <TableHead className='py-2 font-medium'>Code</TableHead>
-            <TableHead className='py-2 font-medium'>Discount</TableHead>
-            <TableHead className='py-2 font-medium'>Min subtotal</TableHead>
-            <TableHead className='py-2 font-medium'>Expires</TableHead>
-            <TableHead className='py-2 font-medium'>Used</TableHead>
-            <TableHead className='py-2 font-medium'>Active</TableHead>
-            <TableHead className='py-2 font-medium'> </TableHead>
+          <TableRow className='text-left'>
+            <TableHead>{t('admin.coupons.code')}</TableHead>
+            <TableHead>{t('admin.common.discount')}</TableHead>
+            <TableHead>{t('admin.coupons.minSubtotalCol')}</TableHead>
+            <TableHead>{t('admin.coupons.expires')}</TableHead>
+            <TableHead>{t('admin.coupons.used')}</TableHead>
+            <TableHead>{t('admin.coupons.active')}</TableHead>
+            <TableHead> </TableHead>
           </TableRow>
         </TableHeader>
         <TableBody>
           {coupons.map((item) => (
-            <TableRow key={item.id} className='border-b border-[var(--line)]'>
-              <TableCell className='py-2 font-mono'>{item.code}</TableCell>
-              <TableCell className='py-2'>
+            <TableRow key={item.id}>
+              <TableCell className='font-mono'>{item.code}</TableCell>
+              <TableCell>
                 {item.type === 'percent' ? `${item.value}%` : formatUsd(item.value)}
               </TableCell>
-              <TableCell className='py-2'>{formatUsd(item.minSubtotalCents)}</TableCell>
-              <TableCell className='py-2'>
+              <TableCell>{formatUsd(item.minSubtotalCents)}</TableCell>
+              <TableCell>
                 {item.expiresAt ? new Date(item.expiresAt).toLocaleDateString() : '—'}
               </TableCell>
-              <TableCell className='py-2'>
+              <TableCell>
                 {item.usageCount}
                 {item.maxUses !== null ? ` / ${item.maxUses}` : ''}
-                {item.maxUsesPerUser !== null ? ` (${item.maxUsesPerUser}/customer)` : ''}
+                {item.maxUsesPerUser !== null
+                  ? ` ${t('admin.coupons.perCustomer', { count: item.maxUsesPerUser })}`
+                  : ''}
               </TableCell>
-              <TableCell className='py-2'>
+              <TableCell>
                 <Button
                   type='button'
                   variant='outline'
                   size='sm'
                   onClick={() => onToggle(item.id, item.active)}
                 >
-                  {item.active ? 'Active' : 'Inactive'}
+                  {item.active ? t('admin.coupons.active') : t('admin.coupons.inactive')}
                 </Button>
               </TableCell>
-              <TableCell className='py-2 text-right'>
+              <TableCell className='text-right'>
                 <Button
                   type='button'
                   variant='destructive'
@@ -258,7 +260,7 @@ function AdminCoupons() {
           ))}
         </TableBody>
       </Table>
-      {coupons.length === 0 && <p className='mt-4 text-sm'>No coupons yet.</p>}
+      {coupons.length === 0 && <p className='muted mt-4 text-sm'>{t('admin.coupons.noCoupons')}</p>}
     </section>
   )
 }

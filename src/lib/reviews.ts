@@ -1,10 +1,10 @@
-import { product, review } from '@schema'
 import { createServerFn } from '@tanstack/react-start'
 import { and, asc, desc, eq } from 'void/db'
 import { db } from 'void/db'
 import { z } from 'zod'
 
-import { requireAdmin, requireUser, withSession } from './session'
+import { product, review } from '#/db/schema'
+import { requireAdmin, requireUser, withSession } from '#/lib/session'
 
 export const fetchProductReviews = createServerFn({ method: 'GET' })
   .validator(z.object({ productId: z.string().min(1) }))
@@ -90,7 +90,7 @@ export const setReviewApproved = createServerFn({ method: 'POST' })
       .set({ approved: data.approved })
       .where(eq(review.id, data.id))
       .returning({ id: review.id })
-    if (updated.length === 0) throw new Error('Review not found.')
+    if (updated.length === 0) throw new Error('admin.error.reviewNotFound')
     return { id: data.id, approved: data.approved }
   })
 
@@ -103,6 +103,6 @@ export const deleteReview = createServerFn({ method: 'POST' })
       .delete(review)
       .where(eq(review.id, data.id))
       .returning({ id: review.id })
-    if (deleted.length === 0) throw new Error('Review not found.')
+    if (deleted.length === 0) throw new Error('admin.error.reviewNotFound')
     return { id: data.id }
   })

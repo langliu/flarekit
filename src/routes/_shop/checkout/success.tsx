@@ -1,11 +1,13 @@
 import { Link, createFileRoute } from '@tanstack/react-router'
+import { Check } from 'lucide-react'
 import { useEffect, useState } from 'react'
 
-import { useCart } from '../../../lib/cart-store'
-import { capturePaypalPayment } from '../../../lib/checkout'
-import { formatMoney } from '../../../lib/format'
-import { useT } from '../../../lib/prefs-context'
-import { SITE_NAME } from '../../../lib/site'
+import { Button } from '#/components/ui/button'
+import { useCart } from '#/lib/cart-store'
+import { capturePaypalPayment } from '#/lib/checkout'
+import { formatMoney } from '#/lib/format'
+import { useT } from '#/lib/prefs-context'
+import { SITE_NAME } from '#/lib/site'
 
 type CaptureResult = Awaited<ReturnType<typeof capturePaypalPayment>>
 
@@ -57,10 +59,10 @@ function CheckoutSuccess() {
 
   if (!token) {
     return (
-      <section className='page-wrap px-4 py-16'>
-        <h1 className='m-0 text-2xl font-bold tracking-tight'>{t('success.missingRef')}</h1>
+      <section className='page-wrap py-16'>
+        <h1 className='page-title m-0'>{t('success.missingRef')}</h1>
         <p className='mt-4'>
-          <Link to='/cart' className='underline'>
+          <Link to='/cart' className='text-link'>
             {t('success.backToCart')}
           </Link>
         </p>
@@ -69,51 +71,68 @@ function CheckoutSuccess() {
   }
 
   return (
-    <section className='page-wrap max-w-2xl px-4 py-10'>
-      <h1 className='m-0 text-2xl font-bold tracking-tight'>
-        {error ? t('success.paymentIssue') : result ? t('success.thanks') : t('success.confirming')}
-      </h1>
-      {error && (
-        <>
-          <p className='text-destructive mt-4'>{error}</p>
-          <p className='mt-4'>
-            <Link to='/cart' className='underline'>
+    <section className='page-wrap max-w-2xl py-12'>
+      <div className='flex flex-col items-center text-center'>
+        <span
+          className={
+            error
+              ? 'bg-danger-soft text-danger flex size-12 items-center justify-center rounded-full'
+              : 'bg-brand-soft text-brand flex size-12 items-center justify-center rounded-full'
+          }
+        >
+          <Check className='size-5' aria-hidden='true' />
+        </span>
+        <h1 className='page-title m-0 mt-6'>
+          {error
+            ? t('success.paymentIssue')
+            : result
+              ? t('success.thanks')
+              : t('success.confirming')}
+        </h1>
+        {error && (
+          <>
+            <p className='text-danger mt-4 text-sm'>{error}</p>
+            <Button variant='outline' className='mt-6' render={<Link to='/cart' />}>
               {t('success.backToCart')}
-            </Link>
-          </p>
-        </>
-      )}
+            </Button>
+          </>
+        )}
+      </div>
+
       {result && (
-        <>
-          <p className='mt-3 text-[var(--sea-ink-soft)]'>
-            {t('success.order')} <span className='font-mono text-sm'>{result.orderId}</span> —{' '}
-            {t('success.status')}:{' '}
-            <strong className='font-semibold text-[var(--sea-ink)]'>{result.status}</strong>
-          </p>
-          <ul className='mt-6 grid gap-3'>
+        <div className='surface mt-8 p-6'>
+          <div className='flex flex-wrap items-start justify-between gap-2'>
+            <p className='muted m-0 text-sm'>
+              {t('success.order')} <span className='text-ink font-mono'>{result.orderId}</span>
+            </p>
+            <p className='m-0 text-sm'>
+              <span className='muted'>{t('success.status')}:</span>{' '}
+              <strong className='text-ink font-medium'>{result.status}</strong>
+            </p>
+          </div>
+          <ul className='divide-line border-line m-0 mt-4 list-none divide-y border-y p-0'>
             {result.lines.map((line, index) => (
-              <li
-                key={index}
-                className='flex items-center justify-between gap-4 rounded-xl border border-[var(--line)] px-4 py-3'
-              >
-                <span>
-                  {line.productName} — {line.variantName} × {line.quantity}
+              <li key={index} className='flex items-center justify-between gap-4 py-4'>
+                <span className='text-sm'>
+                  <span className='text-ink font-medium'>{line.productName}</span>
+                  <span className='muted block text-xs'>
+                    {line.variantName} × {line.quantity}
+                  </span>
                 </span>
-                <span className='font-semibold'>
+                <span className='price text-sm font-medium'>
                   {formatMoney(line.lineTotalCents, result.currency)}
                 </span>
               </li>
             ))}
           </ul>
-          <p className='mt-4 text-right text-lg font-semibold'>
-            {t('success.total')}: {formatMoney(result.totalCents, result.currency)}
-          </p>
-          <p className='mt-6'>
-            <Link to='/account' className='underline'>
-              {t('success.viewOrders')}
-            </Link>
-          </p>
-        </>
+          <div className='price mt-4 flex items-baseline justify-between text-lg font-semibold'>
+            <span>{t('success.total')}</span>
+            <span>{formatMoney(result.totalCents, result.currency)}</span>
+          </div>
+          <Button variant='outline' className='mt-6 w-full' render={<Link to='/account' />}>
+            {t('success.viewOrders')}
+          </Button>
+        </div>
       )}
     </section>
   )

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vite-plus/test'
 
-import { toCsv } from './csv'
+import { toCsv } from '#/lib/csv'
 
 describe('toCsv', () => {
   it('quotes commas and escapes embedded quotes', () => {

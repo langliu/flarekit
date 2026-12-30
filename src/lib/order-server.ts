@@ -1,8 +1,8 @@
-import { coupon, order, orderItem, productVariant } from '@schema'
 import { and, asc, eq, gte, inArray, isNotNull, lt, sql, type BatchItem } from 'void/db'
 import { db } from 'void/db'
 
-import { sendOrderConfirmationEmail } from './email'
+import { coupon, order, orderItem, productVariant } from '#/db/schema'
+import { sendOrderConfirmationEmail } from '#/lib/email'
 
 type SqliteBatch = [BatchItem<'sqlite'>, ...BatchItem<'sqlite'>[]]
 

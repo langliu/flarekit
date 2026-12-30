@@ -1,12 +1,12 @@
-import { page } from '@schema'
 import { createServerFn } from '@tanstack/react-start'
 import { asc, eq, ne } from 'void/db'
 import { and } from 'void/db'
 import { db } from 'void/db'
 import { z } from 'zod'
 
-import { type PageInput, pageInputSchema } from './page-input'
-import { requireAdmin, withSession } from './session'
+import { page } from '#/db/schema'
+import { type PageInput, pageInputSchema } from '#/lib/page-input'
+import { requireAdmin, withSession } from '#/lib/session'
 
 export const fetchAdminPages = createServerFn({ method: 'GET' })
   .middleware([withSession])
@@ -57,7 +57,7 @@ export const savePage = createServerFn({ method: 'POST' })
           : eq(page.slug, input.slug),
       )
       .limit(1)
-    if (duplicate.length > 0) throw new Error('Slug already in use.')
+    if (duplicate.length > 0) throw new Error('admin.error.pageSlugTaken')
     const now = new Date().toISOString()
     if (input.id) {
       await db

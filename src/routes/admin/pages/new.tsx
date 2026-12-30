@@ -1,7 +1,8 @@
 import { createFileRoute } from '@tanstack/react-router'
 
-import { PageForm } from '../../../components/admin/PageForm'
-import { SITE_NAME } from '../../../lib/site'
+import { PageForm } from '#/components/admin/PageForm'
+import { useT } from '#/lib/prefs-context'
+import { SITE_NAME } from '#/lib/site'
 
 export const Route = createFileRoute('/admin/pages/new')({
   head: () => ({ meta: [{ title: `New page · Admin · ${SITE_NAME}` }] }),
@@ -9,9 +10,10 @@ export const Route = createFileRoute('/admin/pages/new')({
 })
 
 function NewPage() {
+  const t = useT()
   return (
     <section>
-      <h1 className='m-0 mb-6 text-2xl font-bold tracking-tight'>New page</h1>
+      <h1 className='page-title m-0 mb-6'>{t('admin.pages.new')}</h1>
       <PageForm page={null} />
     </section>
   )

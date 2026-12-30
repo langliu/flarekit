@@ -1,12 +1,21 @@
 import { useEffect, useSyncExternalStore } from 'react'
 
-import { Button } from './ui/button'
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '#/components/ui/select'
+import { useT } from '#/lib/prefs-context'
 
-type ThemeMode = 'light' | 'dark' | 'auto'
+type ThemeMode = 'light' | 'dark' | 'system'
+
+const STORAGE_KEY = 'theme'
 
 function readMode(): ThemeMode {
-  const stored = window.localStorage.getItem('theme')
-  return stored === 'light' || stored === 'dark' || stored === 'auto' ? stored : 'auto'
+  const stored = window.localStorage.getItem(STORAGE_KEY)
+  return stored === 'dark' || stored === 'system' ? stored : 'light'
 }
 
 function subscribe(onChange: () => void) {
@@ -17,66 +26,61 @@ function subscribe(onChange: () => void) {
 }
 
 function writeMode(mode: ThemeMode) {
-  window.localStorage.setItem('theme', mode)
+  window.localStorage.setItem(STORAGE_KEY, mode)
   // localStorage has no same-tab change event, so notify subscribers ourselves
   window.dispatchEvent(new Event('theme-change'))
 }
 
-function applyThemeMode(mode: ThemeMode) {
+export function initTheme() {
+  const mode = readMode()
   const prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches
-  const resolved = mode === 'auto' ? (prefersDark ? 'dark' : 'light') : mode
-
-  document.documentElement.classList.remove('light', 'dark')
-  document.documentElement.classList.add(resolved)
-
-  if (mode === 'auto') {
-    document.documentElement.removeAttribute('data-theme')
-  } else {
-    document.documentElement.setAttribute('data-theme', mode)
-  }
-
-  document.documentElement.style.colorScheme = resolved
+  const resolved = mode === 'system' ? (prefersDark ? 'dark' : 'light') : mode
+  const root = document.documentElement
+  root.classList.remove('light', 'dark')
+  root.classList.add(resolved)
+  root.setAttribute('data-theme', resolved)
+  root.style.colorScheme = resolved
 }
 
 export default function ThemeToggle() {
-  const mode = useSyncExternalStore(subscribe, readMode, (): ThemeMode => 'auto')
+  const mode = useSyncExternalStore(subscribe, readMode, (): ThemeMode => 'light')
+  const t = useT()
 
   useEffect(() => {
-    applyThemeMode(mode)
-
-    if (mode !== 'auto') {
-      return
-    }
-
+    initTheme()
+    if (mode !== 'system') return
     const media = window.matchMedia('(prefers-color-scheme: dark)')
-    const onChange = () => applyThemeMode('auto')
-
-    media.addEventListener('change', onChange)
-    return () => {
-      media.removeEventListener('change', onChange)
-    }
+    media.addEventListener('change', initTheme)
+    return () => media.removeEventListener('change', initTheme)
   }, [mode])
 
-  function toggleMode() {
-    writeMode(mode === 'light' ? 'dark' : mode === 'dark' ? 'auto' : 'light')
-  }
-
-  const label =
-    mode === 'auto'
-      ? 'Theme mode: auto (system). Click to switch to light mode.'
-      : `Theme mode: ${mode}. Click to switch mode.`
+  const options = [
+    { value: 'light', label: t('theme.light') },
+    { value: 'dark', label: t('theme.dark') },
+    { value: 'system', label: t('theme.system') },
+  ]
 
   return (
-    <Button
-      type='button'
-      variant='outline'
-      size='sm'
-      onClick={toggleMode}
-      aria-label={label}
-      title={label}
-      className='rounded-full border-[var(--chip-line)] bg-[var(--chip-bg)] px-3 text-xs font-semibold text-[var(--sea-ink)] shadow-[0_8px_22px_rgba(30,90,72,0.08)] transition hover:-translate-y-0.5'
+    <Select
+      items={options}
+      value={mode}
+      onValueChange={(value) => value && writeMode(value as ThemeMode)}
     >
-      {mode === 'auto' ? 'Auto' : mode === 'dark' ? 'Dark' : 'Light'}
-    </Button>
+      <SelectTrigger
+        aria-label={t('theme.label')}
+        title={t('theme.label')}
+        size='sm'
+        className='border-transparent bg-transparent'
+      >
+        <SelectValue />
+      </SelectTrigger>
+      <SelectContent align='end'>
+        {options.map((option) => (
+          <SelectItem key={option.value} value={option.value}>
+            {option.label}
+          </SelectItem>
+        ))}
+      </SelectContent>
+    </Select>
   )
 }

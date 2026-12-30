@@ -1,8 +1,8 @@
-import { address } from '@schema'
 import { and, desc, eq } from 'void/db'
 import { db } from 'void/db'
 
-import type { AddressFields } from './address'
+import { address } from '#/db/schema'
+import type { AddressFields } from '#/lib/address'
 
 export async function saveUserAddress(
   userId: string,

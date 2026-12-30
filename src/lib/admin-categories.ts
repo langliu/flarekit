@@ -1,10 +1,10 @@
-import { category, product } from '@schema'
 import { createServerFn } from '@tanstack/react-start'
 import { and, asc, count, eq, ne } from 'void/db'
 import { db } from 'void/db'
 import { z } from 'zod'
 
-import { requireAdmin, withSession } from './session'
+import { category, product } from '#/db/schema'
+import { requireAdmin, withSession } from '#/lib/session'
 
 const categoryInputSchema = z.object({
   id: z.string().min(1).optional(),
@@ -13,10 +13,7 @@ const categoryInputSchema = z.object({
     .trim()
     .min(1)
     .max(80)
-    .regex(
-      /^[a-z0-9]+(?:-[a-z0-9]+)*$/,
-      'Slug may only contain lowercase letters, numbers and dashes.',
-    ),
+    .regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/, 'admin.error.slugInvalid'),
   nameEn: z.string().trim().min(1).max(120),
   nameZh: z.string().trim().min(1).max(120),
   position: z.number().int().min(0).max(10_000),
@@ -53,14 +50,14 @@ export const saveCategory = createServerFn({ method: 'POST' })
       .from(category)
       .where(and(...slugFilters))
       .limit(1)
-    if (duplicate) throw new Error('Another category already uses this slug.')
+    if (duplicate) throw new Error('admin.error.categorySlugTaken')
     if (data.id) {
       const updated = await db
         .update(category)
         .set({ slug: data.slug, nameEn: data.nameEn, nameZh: data.nameZh, position: data.position })
         .where(eq(category.id, data.id))
         .returning({ id: category.id })
-      if (updated.length === 0) throw new Error('Category not found.')
+      if (updated.length === 0) throw new Error('admin.error.categoryNotFound')
       return { id: data.id }
     }
     const id = crypto.randomUUID()
@@ -84,11 +81,11 @@ export const deleteCategory = createServerFn({ method: 'POST' })
       .from(product)
       .where(eq(product.categoryId, data.id))
       .limit(1)
-    if (used) throw new Error('Cannot delete a category that still has products.')
+    if (used) throw new Error('admin.error.categoryInUse')
     const deleted = await db
       .delete(category)
       .where(eq(category.id, data.id))
       .returning({ id: category.id })
-    if (deleted.length === 0) throw new Error('Category not found.')
+    if (deleted.length === 0) throw new Error('admin.error.categoryNotFound')
     return { id: data.id }
   })

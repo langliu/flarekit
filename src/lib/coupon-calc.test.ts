@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vite-plus/test'
 
-import { couponDiscountCents, couponIssue, type CouponRule } from './coupon-calc'
-import { normalizeRates } from './currency'
+import { couponDiscountCents, couponIssue, type CouponRule } from '#/lib/coupon-calc'
+import { normalizeRates } from '#/lib/currency'
 
 const base: CouponRule = {
   code: 'WELCOME10',
